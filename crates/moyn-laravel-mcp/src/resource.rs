@@ -67,7 +67,10 @@ impl Resource {
             Some(at) => address.split_at(after_scheme + at),
             None => (address.as_str(), ""),
         };
-        let metadata_path = format!("{WELL_KNOWN}{}", resource_path.trim_end_matches('/'));
+        let metadata_path = match resource_path {
+            "" | "/" => WELL_KNOWN.to_owned(),
+            path => format!("{WELL_KNOWN}{path}"),
+        };
 
         Self {
             metadata: format!("{origin}{metadata_path}"),
