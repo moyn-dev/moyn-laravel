@@ -10,6 +10,7 @@ use laravel::http::{HeaderValue, Method, Middleware, Next, StatusCode};
 use laravel::prelude::*;
 use serde_json::{Map, Value, json};
 
+use crate::resource::{Resource, Through, Verdict};
 use crate::{PROTOCOL_VERSIONS, Server, TOOL_RESULT, Tool};
 
 /// The largest answer of a route the endpoint passes on.
@@ -39,12 +40,22 @@ const METHOD_NOT_FOUND: i64 = -32601;
 const INVALID_PARAMS: i64 = -32602;
 /// A server error of JSON-RPC's own range: the message is larger than the endpoint reads.
 const TOO_LARGE: i64 = -32000;
+/// A server error of JSON-RPC's own range: the caller is not signed in.
+const UNAUTHENTICATED: i64 = -32001;
 
-pub(crate) struct Endpoint(pub(crate) Arc<Server>);
+pub(crate) struct Endpoint {
+    pub(crate) server: Arc<Server>,
+    pub(crate) resource: Arc<Resource>,
+    /// Whether the endpoint is a protected resource: it serves its metadata and challenges every `401`.
+    pub(crate) protected: bool,
+}
 
 impl Middleware for Endpoint {
-    async fn handle(&self, request: Request, next: Next) -> laravel::Result<Response> {
-        if request.path() != self.0.path {
+    async fn handle(&self, mut request: Request, next: Next) -> laravel::Result<Response> {
+        if self.protected && self.resource.is_metadata(request.path()) {
+            return Ok(self.resource.document(request.method()));
+        }
+        if request.path() != self.server.path {
             return Ok(next.run(request).await);
         }
         if request.method() != Method::POST {
@@ -61,8 +72,19 @@ impl Middleware for Endpoint {
             return Ok(Response::new(StatusCode::FORBIDDEN));
         }
 
+        // The mark comes first, so the guard below sees a request that came through the endpoint...
+        request.extensions_mut().insert(Through(self.resource.address.clone()));
+        let token_sent = request.bearer_token().is_some();
+        if let Some(check) = self.server.guard
+            && let Verdict::Refuse = check(&request).await?
+        {
+            return Ok(self
+                .resource
+                .refuse(rpc_error(Value::Null, UNAUTHENTICATED, "Unauthenticated."), token_sent));
+        }
+
         let (mut parts, body) = request.into_http().into_parts();
-        let largest = self.0.largest_message;
+        let largest = self.server.largest_message;
         let bytes = match to_bytes(body, largest).await {
             Ok(bytes) => bytes,
             Err(error) if std::error::Error::source(&error).is_some_and(|inner| inner.is::<LengthLimitError>()) => {
@@ -104,10 +126,10 @@ impl Middleware for Endpoint {
         let result = match method {
             "initialize" => self.initialize(&params),
             "ping" => json!({}),
-            "tools/list" => json!({ "tools": self.0.tools.iter().map(Tool::listing).collect::<Vec<_>>() }),
+            "tools/list" => json!({ "tools": self.server.tools.iter().map(Tool::listing).collect::<Vec<_>>() }),
             "tools/call" => {
                 let name = params.get("name").and_then(Value::as_str).unwrap_or_default();
-                let Some(tool) = self.0.tools.iter().find(|tool| tool.name == name) else {
+                let Some(tool) = self.server.tools.iter().find(|tool| tool.name == name) else {
                     return Ok(rpc_error(id, INVALID_PARAMS, &format!("Unknown tool: {name}")));
                 };
                 let arguments = match params.get("arguments") {
@@ -142,7 +164,14 @@ impl Middleware for Endpoint {
                     .await;
                 match tool_result(response).await {
                     Ok(result) => result,
-                    Err(refused) => return Ok(refused.with_rpc(id)),
+                    Err(refused) => {
+                        let response = rpc_error(id, UNAUTHENTICATED, "Unauthenticated.");
+                        return Ok(if self.protected {
+                            self.resource.refuse(response, token_sent)
+                        } else {
+                            refused.answer(response)
+                        });
+                    }
                 }
             }
             _ => return Ok(rpc_error(id, METHOD_NOT_FOUND, &format!("Method not found: {method}"))),
@@ -164,7 +193,7 @@ impl Endpoint {
         json!({
             "protocolVersion": version,
             "capabilities": { "tools": { "listChanged": false } },
-            "serverInfo": { "name": self.0.name, "version": self.0.version },
+            "serverInfo": { "name": self.server.name, "version": self.server.version },
         })
     }
 }
@@ -270,8 +299,9 @@ struct Refused {
 }
 
 impl Refused {
-    fn with_rpc(self, id: Value) -> Response {
-        let response = rpc_error(id, -32001, "Unauthenticated.").with_status(StatusCode::UNAUTHORIZED);
+    /// The call's `401` with the route's own challenge, for an endpoint that is not a protected resource.
+    fn answer(self, response: Response) -> Response {
+        let response = response.with_status(StatusCode::UNAUTHORIZED);
         match self.challenge {
             Some(challenge) => response.with_header(WWW_AUTHENTICATE, challenge),
             None => response,

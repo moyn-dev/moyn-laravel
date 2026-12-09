@@ -2,7 +2,27 @@
 
 Each crate's changes, newest first. The crates are below 1.0, so a minor release may change an API outright.
 
-## Unreleased
+## 0.1.1
+
+Only `moyn-laravel-mcp` changed; the other crates are as in 0.1.0.
+
+### moyn-laravel-mcp
+
+- The endpoint can be an OAuth protected resource (RFC 9728), as the MCP authorization spec asks.
+  `McpServiceProvider::guard::<G>()` puts a request guard of the application's before the whole endpoint:
+  `initialize`, `ping`, `tools/list` and notifications answer `401` too, unless the guard names who sends them.
+  Every `401` the endpoint sends, its own or a route's, carries
+  `WWW-Authenticate: Bearer resource_metadata="…", scope="mcp"`, and `error="invalid_token"` when a bearer token was
+  sent. A guard's error that is not a `401` is the answer as it is.
+- The metadata is served at `/.well-known/oauth-protected-resource` followed by the endpoint's path, and at
+  `/.well-known/oauth-protected-resource` alone, to any origin. Its addresses come from `APP_URL`, never from a
+  request's `Host`. `authorization_server` names the issuer (`APP_URL` unless set); `scope` the scope (`mcp`).
+- `through(&request)` says through which endpoint a request came: the endpoint marks its own request before the
+  guard runs, and each request it hands to a tool's route, so a guard can open a token meant for the endpoint
+  alone only there.
+- An application that sets neither `guard` nor `authorization_server` gets the endpoint as before.
+
+## 0.1.0
 
 The first public release: `moyn-laravel-signin`, `moyn-laravel-mcp`, `moyn-laravel-hooks`,
 `moyn-laravel-mail-mailpit` and `moyn-laravel-mail-scaleway`, 0.1.0.

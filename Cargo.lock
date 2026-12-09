@@ -2329,7 +2329,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-hooks"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "hex",
  "hmac",
@@ -2342,7 +2342,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-mail-mailpit"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "laravel-rust",
@@ -2354,7 +2354,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-mail-scaleway"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "laravel-rust",
@@ -2365,7 +2365,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-mcp"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "http-body-util",
@@ -2377,7 +2377,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-signin"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",

@@ -99,7 +99,7 @@ The fake comes with the `testing` feature, so a production build never holds it.
 
 ```toml
 [dev-dependencies]
-moyn-laravel-signin = { git = "https://github.com/moyn-dev/moyn-laravel", tag = "v0.1.0", features = ["testing"] }
+moyn-laravel-signin = { git = "https://github.com/moyn-dev/moyn-laravel", tag = "v0.1.1", features = ["testing"] }
 ```
 
 `moyn_laravel_signin::fake()` replaces the providers while you hold it: `redirect` sends to
