@@ -59,11 +59,19 @@ pub(crate) struct Resource {
 impl Resource {
     pub(crate) fn new(app_url: &str, path: &str, authorization_server: Option<&str>, scope: &str) -> Self {
         let base = app_url.trim_end_matches('/');
-        let metadata_path = format!("{WELL_KNOWN}{path}");
+        let address = format!("{base}{path}");
+        // RFC 9728 3.1: the well-known part goes between the host and the resource's whole path, `APP_URL`'s own
+        // path too, and a resource at the root adds no trailing slash...
+        let after_scheme = address.find("://").map_or(0, |at| at + 3);
+        let (origin, resource_path) = match address[after_scheme..].find('/') {
+            Some(at) => address.split_at(after_scheme + at),
+            None => (address.as_str(), ""),
+        };
+        let metadata_path = format!("{WELL_KNOWN}{}", resource_path.trim_end_matches('/'));
 
         Self {
-            address: format!("{base}{path}"),
-            metadata: format!("{base}{metadata_path}"),
+            metadata: format!("{origin}{metadata_path}"),
+            address,
             metadata_path,
             authorization_server: authorization_server.unwrap_or(base).trim_end_matches('/').to_owned(),
             scope: scope.to_owned(),
@@ -146,6 +154,24 @@ mod tests {
         assert!(resource.is_metadata("/.well-known/oauth-protected-resource/mcp"));
         assert!(resource.is_metadata("/.well-known/oauth-protected-resource"));
         assert!(!resource.is_metadata("/.well-known/oauth-protected-resource/other"));
+    }
+
+    #[test]
+    fn the_well_known_part_goes_before_the_whole_path() {
+        let resource = Resource::new("https://example.com/studio", "/mcp", None, "mcp");
+        assert_eq!(resource.address, "https://example.com/studio/mcp");
+        assert_eq!(
+            resource.metadata,
+            "https://example.com/.well-known/oauth-protected-resource/studio/mcp"
+        );
+        assert!(resource.is_metadata("/.well-known/oauth-protected-resource/studio/mcp"));
+
+        let root = Resource::new("https://example.com", "/", None, "mcp");
+        assert_eq!(root.address, "https://example.com/");
+        assert_eq!(
+            root.metadata,
+            "https://example.com/.well-known/oauth-protected-resource"
+        );
     }
 
     #[test]

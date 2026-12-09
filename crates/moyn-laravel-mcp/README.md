@@ -80,12 +80,15 @@ McpServiceProvider::new("notes", env!("CARGO_PKG_VERSION"))
 
   ```json
   { "resource": "https://notes.example/mcp",
-    "authorization_servers": ["https://notes.example"],
+    "authorization_servers": ["https://login.example"],
     "scopes_supported": ["mcp"],
     "bearer_methods_supported": ["header"] }
   ```
 
-- Every address in them is built from `APP_URL` when the application starts, never from a request's `Host`.
+- Every address in them is built from `APP_URL` when the application starts, never from a request's `Host`. When
+  `APP_URL` has a path, the metadata address puts the well-known part before it, as RFC 9728 asks
+  (`https://example.com/.well-known/oauth-protected-resource/studio/mcp` for `https://example.com/studio/mcp`), and
+  the endpoint serves it at that path: a proxy in front must pass it on.
 - A guard's error that is not a `401`, such as a store that is down, is the answer as it is, so a client keeps its
   tokens.
 - `through(&request)` gives the endpoint's address on a request that came through it, and `None` on one that came
