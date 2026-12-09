@@ -1,0 +1,24 @@
+[package]
+name = "moyn-laravel-mcp"
+description = "A stateless MCP endpoint whose tools are an application's own routes, declared from its input structs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+keywords = ["laravel", "mcp", "json-rpc", "ai", "tools"]
+categories = ["web-programming::http-server"]
+
+[dependencies]
+base64 = { workspace = true }
+# Tells a body over the limit from one that broke off, as `axum::body::to_bytes` reports both alike.
+http-body-util = "0.1"
+laravel-rust = { workspace = true }
+schemars = "1"
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+laravel-rust = { workspace = true, features = ["database-postgres"] }

@@ -1,0 +1,11 @@
+# The tools these crates are built with; CI takes them from here.
+[tools]
+rust = { version = "1.100.1", components = "rustfmt,clippy" }
+
+[tasks.check]
+description = "What CI checks"
+run = ["cargo fmt --check", "cargo clippy --all-targets -- -D warnings", "cargo test"]
+
+[tasks.outdated]
+description = "What is behind: tools and crates"
+run = ["mise outdated --bump --no-global", "cargo update --dry-run --verbose 2>&1 | grep Unchanged || true"]

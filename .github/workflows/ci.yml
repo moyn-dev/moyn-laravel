@@ -1,0 +1,43 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    rust:
+        name: Rust
+        runs-on: ubuntu-latest
+        services:
+            # The Mailpit transport's tests send to it and read back what it stored.
+            mailpit:
+                image: axllent/mailpit:v1.34.1
+                ports:
+                    - 8025:8025
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            MAILPIT_URL: http://127.0.0.1:8025
+        steps:
+            # Actions pinned to a commit, the tag beside it: a tag can move, a commit can't.
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+            - run: cargo fmt --check
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+            - run: cargo clippy --all-targets -- -D warnings
+            - run: cargo test
+            # What each crate would ship: its licence and README must be in it.
+            - name: Package the public crates
+              run: |
+                  for crate in moyn-laravel-signin moyn-laravel-mcp moyn-laravel-hooks moyn-laravel-mail-mailpit moyn-laravel-mail-scaleway; do
+                      files=$(cargo package --list -p "$crate")
+                      for needed in LICENSE README.md Cargo.toml; do
+                          grep -qx "$needed" <<<"$files" || { echo "$crate ships no $needed"; exit 1; }
+                      done
+                  done
+            # The test fakes stay out of a production build.
+            - run: cargo check -p moyn-laravel-signin -p moyn-laravel-hooks

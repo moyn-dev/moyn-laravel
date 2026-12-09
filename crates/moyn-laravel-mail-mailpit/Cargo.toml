@@ -1,0 +1,22 @@
+[package]
+name = "moyn-laravel-mail-mailpit"
+description = "A mail transport that hands each email to Mailpit through its HTTP send API."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+keywords = ["laravel", "mail", "email", "mailpit", "transport"]
+categories = ["email", "development-tools::testing"]
+
+[dependencies]
+laravel-rust = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+base64 = { workspace = true }
+url = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread"] }
