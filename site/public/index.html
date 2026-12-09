@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>moyn-laravel: five crates for Laravel for Rust</title>
+<meta name="description" content="Sign-in, an MCP endpoint, signed webhooks and two mail transports for Laravel for Rust applications. Built at moyn labs for our own apps, MIT licensed.">
+<meta property="og:title" content="moyn-laravel: five crates for Laravel for Rust">
+<meta property="og:description" content="Sign-in, an MCP endpoint, signed webhooks and two mail transports. Built for our own apps, shared as they are.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://laravel.moyn.dev/">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://laravel.moyn.dev/">
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="%23FF4200"/></svg>'>
+<style>
+  :root{
+    --paper:#FDFDFB; --panel:#F3F4EE; --ink:#15181B; --ink2:#41464C; --fog:#737A82;
+    --line:#E5E6E0; --signal:#FF4200; --signal-text:#C93400; --field:#1F7A33;
+    --sans:"Helvetica Neue",Helvetica,"Arial Nova",Arial,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --gutter:clamp(20px,4vw,44px);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --paper:#15181B; --panel:#1E2226; --ink:#F4F5F0; --ink2:#C2C7CC; --fog:#8C939B;
+      --line:#2D3238; --signal-text:#FF6A33; --field:#6BCB7F; }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
+  a:hover{color:var(--signal-text)}
+  :focus-visible{outline:2px solid var(--signal);outline-offset:3px;border-radius:2px}
+  ::selection{background:rgba(255,66,0,.2)}
+  code,pre{font-family:var(--mono)}
+  p code,li code,td code{font-size:.88em;background:var(--panel);padding:.1em .35em;border-radius:2px}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 var(--gutter)}
+
+  /* top */
+  .top{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding-top:clamp(18px,3vh,30px)}
+  .wordmark{font-weight:700;font-size:22px;letter-spacing:-.04em;text-decoration:none}
+  .wordmark .dot{color:var(--signal);display:inline-block;animation:land .5s cubic-bezier(.2,1.6,.4,1) both .15s}
+  @keyframes land{from{transform:scale(0)}to{transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){.wordmark .dot{animation:none}}
+  .top nav{display:flex;gap:22px;font-size:15px;font-weight:600}
+  .top nav a{text-decoration:none}
+
+  /* hero */
+  .lede{margin:clamp(44px,9vh,96px) 0 0;max-width:23ch;font-size:clamp(26px,3.6vw,44px);font-weight:700;
+    letter-spacing:-.025em;line-height:1.14;text-wrap:balance}
+  .sub{margin:18px 0 0;max-width:56ch;color:var(--ink2)}
+
+  /* the index: the five names are the page's picture */
+  .index{list-style:none;margin:clamp(36px,7vh,72px) 0 0;padding:0;border-bottom:1px solid var(--line)}
+  .index a{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,25ch);align-items:last baseline;column-gap:28px;
+    padding:clamp(10px,1.6vh,16px) 0 clamp(14px,2.2vh,22px);border-top:1px solid var(--line);text-decoration:none}
+  .name{display:block;min-width:0;font-weight:700;letter-spacing:-.045em;line-height:1;white-space:nowrap}
+  .name .pre{font-size:clamp(13px,1.5vw,19px);letter-spacing:-.01em;color:var(--fog);font-weight:400}
+  .name .is{font-size:clamp(38px,8.6vw,112px)}
+  .index .what{font-size:16px;line-height:1.35;color:var(--ink2);padding-bottom:.5em}
+  .index a:hover .is{color:var(--signal)}
+  .index a:hover .what{color:var(--ink)}
+  @media (max-width:760px){
+    .index a{grid-template-columns:minmax(0,1fr);row-gap:6px;padding:14px 0 16px}
+    .name .pre{display:block;margin-bottom:2px}
+    .name .is{font-size:clamp(40px,13.5vw,84px)}
+    .index .what{padding-bottom:0}
+  }
+
+  /* code */
+  figure.code{margin:0;background:var(--panel);border-radius:2px;min-width:0}
+  figure.code + figure.code{margin-top:14px}
+  figure.code figcaption{display:flex;justify-content:space-between;align-items:center;gap:12px;
+    padding:9px 14px 0 18px;font-family:var(--mono);font-size:12.5px;color:var(--fog)}
+  figure.code pre{margin:0;padding:10px 18px 18px;overflow-x:auto;font-size:13.5px;line-height:1.6;tab-size:4}
+  .c{color:var(--fog)} .s{color:var(--field)} .k{font-weight:700} .m{color:var(--signal-text)}
+  button.copy{font:600 12.5px/1 var(--sans);color:var(--ink);background:transparent;border:1px solid var(--line);
+    border-radius:2px;padding:6px 10px;cursor:pointer;min-width:62px}
+  button.copy:hover{border-color:var(--ink)}
+
+  /* start */
+  .start{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,72px);
+    padding:clamp(48px,9vh,96px) 0}
+  .start h2,.terms h2{margin:0 0 12px;font-size:clamp(22px,2.4vw,30px);letter-spacing:-.02em;line-height:1.2}
+  .start p{margin:0 0 12px;color:var(--ink2);max-width:46ch}
+
+  /* a crate */
+  .crate{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,72px);
+    padding:clamp(40px,7vh,76px) 0;border-top:1px solid var(--line);scroll-margin-top:12px}
+  .crate h2{margin:0 0 16px;font-size:inherit}
+  .crate h2 .pre{font-size:15px;color:var(--fog);font-weight:400;letter-spacing:-.01em}
+  .crate h2 .is{font-size:clamp(34px,4.6vw,58px)}
+  .crate .says{margin:0 0 18px;font-size:19px;line-height:1.4;max-width:34ch;text-wrap:pretty}
+  .crate ul{margin:0 0 22px;padding:0 0 0 1.1em;color:var(--ink2);max-width:48ch}
+  .crate li{margin:0 0 8px;padding-left:.2em}
+  .crate li::marker{color:var(--signal)}
+  .crate .more{font-weight:600;font-size:15px}
+  @media (max-width:860px){.start,.crate{grid-template-columns:minmax(0,1fr)}}
+
+  /* terms */
+  .terms{border-top:1px solid var(--line);padding:clamp(40px,7vh,76px) 0}
+  .terms dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:26px 40px;margin:26px 0 0}
+  .terms dt{font-weight:700;margin-bottom:4px}
+  .terms dd{margin:0;color:var(--ink2);font-size:16px}
+
+  footer{border-top:1px solid var(--line);padding:22px 0 34px;font-size:14.5px;color:var(--ink2);
+    display:flex;justify-content:space-between;gap:12px 28px;flex-wrap:wrap}
+  footer nav{display:flex;gap:20px;flex-wrap:wrap}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <a class="wordmark" href="https://moyn.dev" aria-label="moyn labs">moyn<span class="dot">.</span></a>
+  <nav aria-label="Project">
+    <a href="https://github.com/moyn-dev/moyn-laravel">GitHub</a>
+    <a href="https://github.com/moyn-dev/moyn-laravel/blob/main/CHANGELOG.md">Changelog</a>
+  </nav>
+</header>
+
+<main>
+  <h1 class="lede">Five crates for Laravel for Rust applications.</h1>
+  <p class="sub">We built them for our own apps at moyn labs and share them as they are. Each one fills a gap the
+  framework leaves, depends on <code>laravel-rust</code> 0.3 and brings its own <code>ServiceProvider</code>.</p>
+
+  <ul class="index" aria-label="The crates">
+    <li><a href="#signin"><span class="name"><span class="pre">moyn-laravel-</span><span class="is">signin</span></span>
+      <span class="what">Sign-in by OpenID Connect and GitHub, with the ID token checked.</span></a></li>
+    <li><a href="#mcp"><span class="name"><span class="pre">moyn-laravel-</span><span class="is">mcp</span></span>
+      <span class="what">An MCP endpoint whose tools are your own routes.</span></a></li>
+    <li><a href="#hooks"><span class="name"><span class="pre">moyn-laravel-</span><span class="is">hooks</span></span>
+      <span class="what">Webhooks in, each post proven by its signature.</span></a></li>
+    <li><a href="#mail-mailpit"><span class="name"><span class="pre">moyn-laravel-</span><span class="is">mail-mailpit</span></span>
+      <span class="what">Mail to Mailpit, for development, CI and demos.</span></a></li>
+    <li><a href="#mail-scaleway"><span class="name"><span class="pre">moyn-laravel-</span><span class="is">mail-scaleway</span></span>
+      <span class="what">Mail through Scaleway Transactional Email.</span></a></li>
+  </ul>
+
+  <section class="start" aria-labelledby="start-h">
+    <div>
+      <h2 id="start-h">Add a crate</h2>
+      <p>The crates are not on crates.io yet. Take one from GitHub at a release tag, then register its provider.</p>
+      <p>The test fakes of <code>signin</code> and <code>hooks</code> sit behind a <code>testing</code> feature, so a
+      production build never compiles them.</p>
+    </div>
+    <div>
+      <figure class="code">
+        <figcaption><span>Cargo.toml</span><button class="copy" type="button" data-copy="dep">Copy</button></figcaption>
+        <pre><code id="dep" data-lang="toml">[dependencies]
+moyn-laravel-signin = { git = "https://github.com/moyn-dev/moyn-laravel", tag = "v0.1.0" }</code></pre>
+      </figure>
+      <figure class="code">
+        <figcaption><span>src/app.rs</span></figcaption>
+        <pre><code data-lang="rust">Application::configure().with_providers(|providers| {
+    providers.add(moyn_laravel_signin::SignInServiceProvider);
+})</code></pre>
+      </figure>
+    </div>
+  </section>
+
+  <section class="crate" id="signin" aria-labelledby="signin-h">
+    <div>
+      <h2 id="signin-h" class="name"><span class="pre">moyn-laravel-</span><br><span class="is">signin</span></h2>
+      <p class="says">It hands your application a checked identity. Who may come in stays your rule.</p>
+      <ul>
+        <li>An OpenID Connect provider is configured, not coded: give its issuer's address, and discovery finds the rest.</li>
+        <li>The authorization code flow runs with PKCE, state and nonce. The ID token is checked against the
+        issuer's keys: signature, issuer, audience, expiry, nonce.</li>
+        <li>GitHub goes through the framework's social login and becomes the same <code>Identity</code>.</li>
+        <li>An identity carries an email address only when the provider verified it.</li>
+      </ul>
+      <a class="more" href="https://github.com/moyn-dev/moyn-laravel/tree/main/crates/moyn-laravel-signin#readme">Read the signin README</a>
+    </div>
+    <div>
+      <figure class="code">
+        <figcaption><span>.env</span></figcaption>
+        <pre><code data-lang="ini">SIGNIN_PROVIDERS=github,google,tailnet
+
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+
+# Any other name is an OpenID Connect provider by its issuer.
+TAILNET_ISSUER=https://idp.example.ts.net
+TAILNET_LABEL=Tailscale</code></pre>
+      </figure>
+      <figure class="code">
+        <figcaption><span>The callback route</span></figcaption>
+        <pre><code data-lang="rust">pub async fn callback(Params(provider): Params&lt;String&gt;, session: Session, request: Request) -&gt; laravel::Result&lt;Response&gt; {
+    let identity = match moyn_laravel_signin::identity(&amp;provider, &amp;session, &amp;request).await {
+        Ok(identity) =&gt; identity,
+        Err(moyn_laravel_signin::Error::Denied) =&gt; return Ok(Redirect::to("/login").into_response()),
+        Err(error) =&gt; return Err(error.into()),
+    };
+    // Your rule: find the user by identity.provider and identity.subject, never by email alone.
+}</code></pre>
+      </figure>
+    </div>
+  </section>
+
+  <section class="crate" id="mcp" aria-labelledby="mcp-h">
+    <div>
+      <h2 id="mcp-h" class="name"><span class="pre">moyn-laravel-</span><br><span class="is">mcp</span></h2>
+      <p class="says">Name a route and its input struct, and an agent can call it as a tool.</p>
+      <ul>
+        <li>Each tool's JSON schema comes from the struct the route validates, by <code>schemars</code>. Nobody writes it by hand.</li>
+        <li>A call goes through the real router, so the route's middleware, guard and policies run as for any client.</li>
+        <li>Stateless JSON-RPC over HTTP POST: no sessions, no server-sent events.</li>
+        <li><code>tools/list</code> answers anyone who reaches the path; <code>tools/call</code> needs whatever the route needs.</li>
+      </ul>
+      <a class="more" href="https://github.com/moyn-dev/moyn-laravel/tree/main/crates/moyn-laravel-mcp#readme">Read the mcp README</a>
+    </div>
+    <div>
+      <figure class="code">
+        <figcaption><span>src/app.rs</span></figcaption>
+        <pre><code data-lang="rust">/// A note to keep in a folder.
+#[laravel::input]
+#[derive(JsonSchema)]
+struct NewNote {
+    /// What the note says.
+    #[validate(required, max_length(200))]
+    title: String,
+}
+
+providers.add(
+    McpServiceProvider::new("notes", env!("CARGO_PKG_VERSION"))
+        .tool(
+            Tool::post::&lt;NewNote&gt;("note_store", "/api/folders/{folder}/notes")
+                .describe("Keep a note in a folder.")
+                .param::&lt;String&gt;("folder"),
+        )
+        .tool(Tool::delete::&lt;NoInput&gt;("note_destroy", "/api/notes/{note}").param::&lt;i64&gt;("note")),
+);</code></pre>
+      </figure>
+    </div>
+  </section>
+
+  <section class="crate" id="hooks" aria-labelledby="hooks-h">
+    <div>
+      <h2 id="hooks-h" class="name"><span class="pre">moyn-laravel-</span><br><span class="is">hooks</span></h2>
+      <p class="says">A signed door per source. Your application gets only the posts a source proved it sent.</p>
+      <ul>
+        <li>The door checks the signature over the raw body, in constant time, before anything is parsed.</li>
+        <li>A post that fails is answered <code>404</code> and kept nowhere, so the door tells a stranger nothing.</li>
+        <li>Each post is taken once, by a SHA-256 of its body, so a captured post sent again keeps nothing.</li>
+        <li>Body size and rate limit are set per source: 1 MiB and 120 posts a minute unless you say otherwise.</li>
+      </ul>
+      <a class="more" href="https://github.com/moyn-dev/moyn-laravel/tree/main/crates/moyn-laravel-hooks#readme">Read the hooks README</a>
+    </div>
+    <div>
+      <figure class="code">
+        <figcaption><span>src/app.rs</span></figcaption>
+        <pre><code data-lang="rust">struct Deliveries;
+
+impl Receive for Deliveries {
+    fn receive(&amp;self, post: Post) -&gt; Pending&lt;'_, Received&gt; {
+        Box::pin(async move {
+            // Insert with a unique key on (post.source, post.key): a row already there means "again".
+            Ok(Received::Kept)
+        })
+    }
+}
+
+providers.add(
+    HooksServiceProvider::new(Deliveries)
+        .sources(|_config| vec![Source::github(std::env::var("GITHUB_WEBHOOK_SECRET").unwrap_or_default())]),
+);</code></pre>
+      </figure>
+    </div>
+  </section>
+
+  <section class="crate" id="mail-mailpit" aria-labelledby="mailpit-h">
+    <div>
+      <h2 id="mailpit-h" class="name"><span class="pre">moyn-laravel-</span><br><span class="is">mail-mailpit</span></h2>
+      <p class="says">Email you can read but that reaches no real mailbox.</p>
+      <ul>
+        <li>Each email goes to <a href="https://mailpit.axllent.org">Mailpit</a> in one call to its HTTP send API, every part kept.</li>
+        <li>For a developer's machine, CI and demo installs.</li>
+        <li>A password in <code>MAILPIT_URL</code> goes as basic authentication and is never shown in errors.</li>
+        <li>A wrong address stops the application at start, with a message that names the variable.</li>
+      </ul>
+      <a class="more" href="https://github.com/moyn-dev/moyn-laravel/tree/main/crates/moyn-laravel-mail-mailpit#readme">Read the mail-mailpit README</a>
+    </div>
+    <div>
+      <figure class="code">
+        <figcaption><span>.env</span></figcaption>
+        <pre><code data-lang="ini">MAIL_MAILER=mailpit
+MAIL_FROM_ADDRESS=hello@example.com
+MAILPIT_URL=http://127.0.0.1:8025</code></pre>
+      </figure>
+      <figure class="code">
+        <figcaption><span>Start a Mailpit to match</span></figcaption>
+        <pre><code data-lang="sh">docker run -d --rm --name mailpit -p 127.0.0.1:8025:8025 axllent/mailpit:v1.34.1</code></pre>
+      </figure>
+    </div>
+  </section>
+
+  <section class="crate" id="mail-scaleway" aria-labelledby="scaleway-h">
+    <div>
+      <h2 id="scaleway-h" class="name"><span class="pre">moyn-laravel-</span><br><span class="is">mail-scaleway</span></h2>
+      <p class="says">Real email through Scaleway, with each refusal told apart.</p>
+      <ul>
+        <li>One call per email to <a href="https://www.scaleway.com/en/transactional-email-tem/">Scaleway's Transactional Email</a> API.</li>
+        <li>A refusal says what went wrong: a bad key, a missing right, an unverified sender domain, a used-up quota, an invalid field.</li>
+        <li>A missing key or Project stops the application at start, with a message that names the variable.</li>
+        <li>The secret key is masked wherever the mailer is printed.</li>
+      </ul>
+      <a class="more" href="https://github.com/moyn-dev/moyn-laravel/tree/main/crates/moyn-laravel-mail-scaleway#readme">Read the mail-scaleway README</a>
+    </div>
+    <div>
+      <figure class="code">
+        <figcaption><span>.env</span></figcaption>
+        <pre><code data-lang="ini">MAIL_MAILER=scaleway
+MAIL_FROM_ADDRESS=hello@mail.example.com
+SCALEWAY_SECRET_KEY=...
+SCALEWAY_PROJECT_ID=...</code></pre>
+      </figure>
+      <figure class="code">
+        <figcaption><span>A second mailer, built in code</span></figcaption>
+        <pre><code data-lang="rust">config.mail.add_mailer(
+    "marketing",
+    Scaleway::new(env.require::&lt;String&gt;("SCALEWAY_MARKETING_KEY"), "project-uuid"),
+);</code></pre>
+      </figure>
+    </div>
+  </section>
+
+  <section class="terms" aria-labelledby="terms-h">
+    <h2 id="terms-h">What to expect from us</h2>
+    <dl>
+      <div><dt>Issues are welcome</dt>
+        <dd>A bug, a question, a gap in the docs: <a href="https://github.com/moyn-dev/moyn-laravel/issues">open an issue</a>.
+        We take no pull requests and promise no response time.</dd></div>
+      <div><dt>Below 1.0</dt>
+        <dd>When a better shape is clear, we change an API outright and say so in the
+        <a href="https://github.com/moyn-dev/moyn-laravel/blob/main/CHANGELOG.md">changelog</a>.</dd></div>
+      <div><dt>Security flaws go private</dt>
+        <dd>Report one through GitHub's
+        <a href="https://github.com/moyn-dev/moyn-laravel/security/advisories/new">private vulnerability reporting</a>, not in an issue.</dd></div>
+      <div><dt>MIT licensed</dt>
+        <dd>Copyright moyn labs GmbH. Not affiliated with or endorsed by Laravel Holdings Inc.</dd></div>
+    </dl>
+  </section>
+</main>
+
+<footer>
+  <span>moyn labs GmbH, Hamburg</span>
+  <nav aria-label="Legal">
+    <a href="https://moyn.dev">moyn.dev</a>
+    <a href="https://moyn.dev/impressum.html">Impressum</a>
+    <a href="https://moyn.dev/datenschutz.html">Datenschutz</a>
+  </nav>
+</footer>
+<span class="sr" id="copied" role="status" aria-live="polite"></span>
+</div>
+
+<script>
+// Colour the code samples. Without this script they read as plain text.
+(() => {
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  const rules = {
+    rust: /(\/\/[^\n]*)|("(?:[^"\\]|\\.)*")|(#\[[^\]\n]*\])|\b(pub|async|fn|let|match|struct|impl|return|move|for|use)\b/g,
+    toml: /(#[^\n]*)|("(?:[^"\\]|\\.)*")|(^\[[^\]\n]*\])|(^[A-Za-z0-9_-]+(?=\s*=))/gm,
+    ini: /(#[^\n]*)|()()(^[A-Z0-9_]+(?==))/gm,
+    sh: /(#[^\n]*)|()()(^\w+)/gm,
+  };
+  const cls = ["c", "s", "m", "k"];
+  for (const el of document.querySelectorAll("code[data-lang]")) {
+    const re = rules[el.dataset.lang]; if (!re) continue;
+    const text = el.textContent; let out = "", at = 0;
+    for (const m of text.matchAll(re)) {
+      const i = m.slice(1).findIndex((g) => g); if (i < 0) continue;
+      out += esc(text.slice(at, m.index)) + `<span class="${cls[i]}">${esc(m[0])}</span>`;
+      at = m.index + m[0].length;
+    }
+    el.innerHTML = out + esc(text.slice(at));
+  }
+  for (const b of document.querySelectorAll("button.copy")) {
+    b.addEventListener("click", async () => {
+      const line = document.getElementById(b.dataset.copy).textContent.split("\n").pop();
+      try { await navigator.clipboard.writeText(line); } catch { return; }
+      b.textContent = "Copied"; document.getElementById("copied").textContent = "Copied the dependency line";
+      setTimeout(() => { b.textContent = "Copy"; document.getElementById("copied").textContent = ""; }, 2000);
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+name: Site
+
+# laravel.moyn.dev, the landing page in site/.
+on:
+    push:
+        branches: [main]
+        paths: ["site/**", ".github/workflows/site.yml"]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: site
+    cancel-in-progress: false
+
+jobs:
+    deploy:
+        name: Deploy
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
+              with:
+                  apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+                  workingDirectory: site
+                  wranglerVersion: "4"
