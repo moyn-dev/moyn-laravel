@@ -1,0 +1,13 @@
+{
+  // laravel.moyn.dev: the crates' landing page, static files served by a Cloudflare Worker with assets.
+  // There is no Worker code and no build step: public/ goes out as it is.
+  "name": "moyn-laravel-site",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "laravel.moyn.dev", "custom_domain": true }]
+}

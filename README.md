@@ -5,6 +5,8 @@ them for our own apps at moyn labs and share them as they are.
 
 Not affiliated with or endorsed by Laravel Holdings Inc.
 
+The crates at a glance: [laravel.moyn.dev](https://laravel.moyn.dev) (its files are in [`site/`](site)).
+
 ## The crates
 
 | Crate | What it does |
