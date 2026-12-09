@@ -42,7 +42,7 @@ sets another. A route answers JSON, which becomes the call's text and structured
 
 ## What is open and what is guarded
 
-The endpoint has no guard of its own; each tool's route has.
+Without a guard, the endpoint has none of its own; each tool's route has.
 
 - `initialize`, `ping` and `tools/list` answer anyone who can reach the path, signed in or not: the server's name
   and version, and every tool with its description and input schema. Put nothing in a description you would not
@@ -54,6 +54,46 @@ The endpoint has no guard of its own; each tool's route has.
   preflight, and a request with an `Origin` header must come from the endpoint's own origin. That stops a page in a
   browser from driving the endpoint (the MCP spec asks this against DNS rebinding). It stops no client outside a
   browser, which may send any `Origin` or none: there the token is the only wall.
+
+## Signing in by OAuth
+
+`guard::<G>()` puts a request guard of the application's before the whole endpoint, and makes it an OAuth protected
+resource ([RFC 9728](https://www.rfc-editor.org/rfc/rfc9728)), as the MCP authorization spec asks:
+
+```rust
+McpServiceProvider::new("notes", env!("CARGO_PKG_VERSION"))
+    .guard::<ApiTokenGuard>()                       // the application's own guard type
+    .authorization_server("https://login.example")  // APP_URL unless set
+```
+
+- No message gets in unless the guard names who sends it, `initialize` and `tools/list` too: a client that gets a
+  `200` on `initialize` never starts a sign-in.
+- Every `401` the endpoint sends, its own or a route's, says where to learn how to sign in and the scope to ask for,
+  and `error="invalid_token"` when a bearer token was sent:
+
+  ```http
+  WWW-Authenticate: Bearer resource_metadata="https://notes.example/.well-known/oauth-protected-resource/mcp", scope="mcp"
+  ```
+
+- The metadata is served at `/.well-known/oauth-protected-resource/mcp` (the path follows `path`) and at
+  `/.well-known/oauth-protected-resource`, to any origin:
+
+  ```json
+  { "resource": "https://notes.example/mcp",
+    "authorization_servers": ["https://notes.example"],
+    "scopes_supported": ["mcp"],
+    "bearer_methods_supported": ["header"] }
+  ```
+
+- Every address in them is built from `APP_URL` when the application starts, never from a request's `Host`.
+- A guard's error that is not a `401`, such as a store that is down, is the answer as it is, so a client keeps its
+  tokens.
+- `through(&request)` gives the endpoint's address on a request that came through it, and `None` on one that came
+  straight to a route. The endpoint marks its own request before the guard runs, and every request it hands to a
+  route. A guard reads it to open a token meant for the endpoint alone (an audience) only there.
+
+`scope` sets the scope, `mcp` unless set. `authorization_server` alone serves the documents and challenges a route's
+`401`, but lets every message in. The crate is not an authorization server: it issues no token.
 
 The endpoint asks each route for `application/vnd.moyn.mcp-tool-result+json` first. That media type is a word
 between the endpoint and the application's own routes, never sent to an MCP client, so it is not registered.

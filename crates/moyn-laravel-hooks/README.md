@@ -71,7 +71,7 @@ The `testing` feature signs posts and replays recorded ones; leave it off in pro
 
 ```toml
 [dev-dependencies]
-moyn-laravel-hooks = { git = "https://github.com/moyn-dev/moyn-laravel", tag = "v0.1.0", features = ["testing"] }
+moyn-laravel-hooks = { git = "https://github.com/moyn-dev/moyn-laravel", tag = "v0.1.1", features = ["testing"] }
 ```
 
 ```rust

@@ -25,11 +25,11 @@ The crates are not on crates.io yet. Depend on one by git tag:
 
 ```toml
 [dependencies]
-moyn-laravel-signin = { git = "https://github.com/moyn-dev/moyn-laravel", tag = "v0.1.0" }
+moyn-laravel-signin = { git = "https://github.com/moyn-dev/moyn-laravel", tag = "v0.1.1" }
 
 [dev-dependencies]
 # The test fakes of -signin and -hooks come with their `testing` feature, never in a production build.
-moyn-laravel-signin = { git = "https://github.com/moyn-dev/moyn-laravel", tag = "v0.1.0", features = ["testing"] }
+moyn-laravel-signin = { git = "https://github.com/moyn-dev/moyn-laravel", tag = "v0.1.1", features = ["testing"] }
 ```
 
 Each crate's README, or its crate docs, says how to wire it in.
