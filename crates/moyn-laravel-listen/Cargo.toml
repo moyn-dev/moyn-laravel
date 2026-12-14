@@ -1,0 +1,29 @@
+[package]
+name = "moyn-laravel-listen"
+description = "One Postgres LISTEN connection per process, shared by the crates that need to hear NOTIFY: its own connection, read from DATABASE_URL with TLS as the framework's pool reads it, dialled again after a loss."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+keywords = ["laravel", "postgres", "listen", "notify"]
+categories = ["database"]
+
+[dependencies]
+laravel-rust = { workspace = true, features = ["database-postgres"] }
+futures-util = { version = "0.3", default-features = false }
+tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
+tokio-postgres = { workspace = true }
+# The connection reads DATABASE_URL and speaks TLS as the framework's pool does: crates it already builds.
+percent-encoding = "2"
+url = "2"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+rustls-native-certs = "0.8"
+tokio-postgres-rustls = { version = "0.14", default-features = false, features = ["ring"] }
+webpki-roots = "1"
+tracing = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

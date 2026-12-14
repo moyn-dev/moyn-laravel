@@ -16,8 +16,13 @@ The crates at a glance: [laravel.moyn.dev](https://laravel.moyn.dev) (its files 
 | [`moyn-laravel-hooks`](crates/moyn-laravel-hooks) | A signed door per source, `POST /hooks/{source}`: the raw body checked against the source's signature (HMAC-SHA256; GitHub's `X-Hub-Signature-256`) in constant time, limits per source, and a proven post handed to the application, which takes each post once. |
 | [`moyn-laravel-mail-mailpit`](crates/moyn-laravel-mail-mailpit) | A mail transport that hands each email to [Mailpit](https://mailpit.axllent.org) through its HTTP send API, every part kept. For development, CI and demo installs. |
 | [`moyn-laravel-mail-scaleway`](crates/moyn-laravel-mail-scaleway) | A mail transport for Scaleway's Transactional Email, with Scaleway's refusals told apart: a bad key, a missing right, an unverified sender domain, a quota, an invalid field. |
+| [`moyn-laravel-inertia`](crates/moyn-laravel-inertia) | Inertia pages from typed structs: one props struct per page with its TypeScript type, props worked out only when sent (`lazy`, `once`, `defer`, `optional`), and route helpers written from the router. |
+| [`moyn-laravel-relay`](crates/moyn-laravel-relay) | Hints to a user's devices without a WebSocket server or a queue: `pg_notify` in the saving transaction, ids only, and one server-sent event stream per device for every hint of its user. |
+| [`moyn-laravel-listen`](crates/moyn-laravel-listen) | One Postgres `LISTEN` connection per process, shared by the crates that need to hear `NOTIFY`, read from `DATABASE_URL` with TLS as the framework's pool reads it, and dialled again after a loss. |
+| [`moyn-laravel-dev`](crates/moyn-laravel-dev) | A local install from a fresh checkout (`dev:setup`), an HTTPS front per checkout (`dev:front`), and checks an application runs as tests. How we set up our own apps: opinionated. |
 
-Each crate depends on `laravel-rust` 0.3 with default features off, and has a `ServiceProvider`.
+Each crate depends on `laravel-rust` 0.3 with default features off, and has a `ServiceProvider`; `-listen` has none,
+as a part other crates build on.
 
 ## Using a crate
 
@@ -25,11 +30,11 @@ The crates are not on crates.io yet. Depend on one by git tag:
 
 ```toml
 [dependencies]
-moyn-laravel-signin = { git = "https://github.com/moyn-dev/moyn-laravel", tag = "v0.1.1" }
+moyn-laravel-signin = { git = "https://github.com/moyn-dev/moyn-laravel", tag = "v0.2.0" }
 
 [dev-dependencies]
 # The test fakes of -signin and -hooks come with their `testing` feature, never in a production build.
-moyn-laravel-signin = { git = "https://github.com/moyn-dev/moyn-laravel", tag = "v0.1.1", features = ["testing"] }
+moyn-laravel-signin = { git = "https://github.com/moyn-dev/moyn-laravel", tag = "v0.2.0", features = ["testing"] }
 ```
 
 Each crate's README, or its crate docs, says how to wire it in.

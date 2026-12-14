@@ -1,0 +1,28 @@
+[package]
+name = "moyn-laravel-inertia"
+description = "Inertia pages from typed structs for a Laravel for Rust app: one props struct per page, props worked out only when sent, their TypeScript types, and route helpers written from the router."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme = "README.md"
+keywords = ["laravel", "inertia", "typescript", "frontend"]
+categories = ["web-programming::http-server"]
+# The client files an app copies (README.md, "The client").
+include = ["src", "client", "README.md", "LICENSE"]
+
+[dependencies]
+laravel-rust = { workspace = true, features = ["inertia"] }
+# The registry of pages: `page!` and its kin submit, the export and the app's tools read.
+inventory = "0.3"
+serde = { workspace = true }
+serde_json = { workspace = true }
+# The app derives `TS` with the same major; no default features, so the crate adds none to the app's (a formatter
+# would change what is written).
+ts-rs = { version = "12", default-features = false }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
+ts-rs = { version = "12", default-features = false, features = ["no-serde-warnings"] }

@@ -1340,6 +1340,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "inertia-laravel-rust"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1841756bd70b60b62797851c51064fd07604bdddc2d9a73dd81df600915ed803"
+dependencies = [
+ "axum",
+ "futures-util",
+ "http",
+ "http-body",
+ "indexmap",
+ "inertia-laravel-rust-macros",
+ "jiff 1.1.0",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tower-layer",
+ "tower-service",
+ "tracing",
+]
+
+[[package]]
+name = "inertia-laravel-rust-macros"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8439b71c57856c8b250f35070b4a6a2fea830ab8acf49cde0edbdc4572525f9e"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "infer"
 version = "0.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1623,6 +1655,7 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
+ "inertia-laravel-rust",
  "inventory",
  "jiff 1.1.0",
  "laravel-rust-cache",
@@ -1805,6 +1838,7 @@ dependencies = [
  "getrandom 0.4.3",
  "hex",
  "http",
+ "inertia-laravel-rust",
  "inventory",
  "jiff 1.1.0",
  "laravel-rust-core",
@@ -1851,6 +1885,7 @@ dependencies = [
  "futures-util",
  "hex",
  "hmac",
+ "inertia-laravel-rust",
  "inventory",
  "laravel-rust-core",
  "laravel-rust-database",
@@ -1908,6 +1943,7 @@ dependencies = [
  "http-body-util",
  "idna",
  "indexmap",
+ "inertia-laravel-rust",
  "infer",
  "inventory",
  "ipnet",
@@ -2328,8 +2364,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "moyn-laravel-dev"
+version = "0.2.0"
+dependencies = [
+ "laravel-rust",
+ "serde_json",
+ "sha1",
+ "tokio",
+ "tokio-postgres",
+]
+
+[[package]]
 name = "moyn-laravel-hooks"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "hex",
  "hmac",
@@ -2341,8 +2388,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "moyn-laravel-inertia"
+version = "0.2.0"
+dependencies = [
+ "inventory",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+ "ts-rs",
+]
+
+[[package]]
+name = "moyn-laravel-listen"
+version = "0.2.0"
+dependencies = [
+ "futures-util",
+ "laravel-rust",
+ "percent-encoding",
+ "rustls",
+ "rustls-native-certs",
+ "tokio",
+ "tokio-postgres",
+ "tokio-postgres-rustls",
+ "tracing",
+ "url",
+ "webpki-roots",
+]
+
+[[package]]
 name = "moyn-laravel-mail-mailpit"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "laravel-rust",
@@ -2354,7 +2430,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-mail-scaleway"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "laravel-rust",
@@ -2365,7 +2441,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-mcp"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "http-body-util",
@@ -2376,8 +2452,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "moyn-laravel-relay"
+version = "0.2.0"
+dependencies = [
+ "http",
+ "laravel-rust",
+ "moyn-laravel-listen",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-postgres",
+ "tracing",
+]
+
+[[package]]
 name = "moyn-laravel-signin"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",
@@ -2823,6 +2913,8 @@ dependencies = [
  "rustls",
  "rustls-pki-types",
  "rustls-platform-verifier",
+ "serde",
+ "serde_json",
  "sync_wrapper",
  "tokio",
  "tokio-rustls",
@@ -3726,6 +3818,27 @@ name = "try-lock"
 version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
+
+[[package]]
+name = "ts-rs"
+version = "12.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "756050066659291d47a554a9f558125db17428b073c5ffce1daf5dcb0f7231d8"
+dependencies = [
+ "thiserror",
+ "ts-rs-macros",
+]
+
+[[package]]
+name = "ts-rs-macros"
+version = "12.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "38d90eea51bc7988ef9e674bf80a85ba6804739e535e9cab48e4bb34a8b652aa"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "typenum"

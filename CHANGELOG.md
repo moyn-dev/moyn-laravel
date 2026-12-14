@@ -2,6 +2,34 @@
 
 Each crate's changes, newest first. The crates are below 1.0, so a minor release may change an API outright.
 
+## 0.2.0
+
+Four crates join, as they stood in our private repo; the other five are as in 0.1.2.
+
+### moyn-laravel-inertia
+
+- New here. Inertia pages from typed structs: one props struct per page with its TypeScript type, props worked out
+  only when sent, and route helpers written from the router.
+
+### moyn-laravel-relay
+
+- New here. Hints to a user's devices: `pg_notify` in the saving transaction, ids only, and one server-sent event
+  stream per device.
+
+### moyn-laravel-listen
+
+- New here. One Postgres `LISTEN` connection per process, which `-relay` is built on. It has no
+  `ServiceProvider`.
+
+### moyn-laravel-dev
+
+- New here. `dev:setup`, `dev:front` and the checks an application runs as tests. It is how we set up our own apps,
+  and expects `mise`, Docker, Postgres and Caddy.
+
+### The repository
+
+- CI runs a PostgreSQL service: the tests of `-listen` and `-relay` need one at `DATABASE_URL`.
+
 ## 0.1.2
 
 Only `moyn-laravel-mcp` changed; the other crates are as in 0.1.1.

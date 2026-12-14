@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.2"
+version = "0.2.0"
 edition = "2024"
 # What laravel-rust 0.3 asks for.
 rust-version = "1.99"
@@ -18,4 +18,7 @@ laravel-rust = { version = "0.3", default-features = false }
 # One version for every crate here; the framework itself pulls in 0.22 (axum) and 0.23 (bcrypt).
 base64 = "0.22"
 serde = { version = "1", features = ["derive"] }
+# A connection outside the framework's pool (dev's setup before the database exists, listen's LISTEN): the driver
+# the framework itself is built on, so nothing more compiles.
+tokio-postgres = { version = "0.7", default-features = false, features = ["runtime"] }
 serde_json = "1"
