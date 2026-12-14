@@ -40,6 +40,24 @@ The endpoint serves `/mcp` unless `path` sets another, and reads messages of up 
 sets another. A route answers JSON, which becomes the call's text and structured content; or, when
 `asks_for_tool_result` says the caller wants it, a `ToolResult` of MCP's own blocks, such as an image beside its text.
 
+## A declared answer
+
+`answers::<R>()` names the type the route answers on success, such as the `R` of its `Json<R>`. `tools/list` then
+gives the tool an `outputSchema` derived from `R` as serde writes it, so a client knows the shape before it calls:
+
+```rust
+Tool::post::<NewNote>("note_store", "/api/folders/{folder}/notes")
+    .param::<String>("folder")
+    .answers::<StoredNote>()
+```
+
+MCP asks a server to keep that promise, so such a tool's call carries `structuredContent` only on success. A failed
+call, such as a refused policy or the route's validation, gives its text alone; a successful one whose route answers
+no JSON object is marked as an error. The protocol versions the endpoint speaks want an object as the answer: a type
+serde may write otherwise (a list, a string, an `Option`, an enum with a unit variant) panics, and an enum whose every
+variant is an object, such as an untagged enum of structs, counts as one. `name()`,
+`input_schema()` and `output_schema()` give an application what `tools/list` lists, for its own checks.
+
 ## What is open and what is guarded
 
 Without a guard, the endpoint has none of its own; each tool's route has.
