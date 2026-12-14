@@ -56,7 +56,7 @@ pub(super) fn upstream(text: &str) -> Upstream {
 pub(super) fn skills(root: &Path, framework: Option<&str>) -> Problems {
     let mut problems = Problems::new("skills");
     let Some(text) = read(root, "upstream.toml") else {
-        problems.push("upstream.toml: not there; take it from moyn-laravel-template (`mise run template:diff`)");
+        problems.push("upstream.toml: not there; take it from the template the app was made from (in ours, `mise run template:diff`)");
         return problems;
     };
     let upstream = upstream(&text);
@@ -65,7 +65,7 @@ pub(super) fn skills(root: &Path, framework: Option<&str>) -> Problems {
     {
         problems.push(format!(
             "upstream.toml follows the starter at {}, but Cargo.toml pins laravel-rust ={framework}: take the starter's \
-             skills at v{framework} and record that tag (moyn-laravel-template, `mise run upstream:diff`)",
+             skills at v{framework} and record that tag (in our template, `mise run upstream:diff`)",
             upstream.tag
         ));
     }

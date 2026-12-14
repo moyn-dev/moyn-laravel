@@ -13,6 +13,7 @@ its own provider, and takes the listener from the container:
 
 ```rust
 use moyn_laravel_listen::{Heard, Listener};
+use tokio::sync::broadcast::error::RecvError;
 
 // In the crate's provider:
 moyn_laravel_listen::register(app);
@@ -20,10 +21,12 @@ moyn_laravel_listen::register(app);
 // Where it listens:
 let listener = app.resolve::<Listener>().await?;
 let mut heard = listener.listen("orders").await;
-while let Ok(note) = heard.recv().await {
-    match note {
-        Heard::Note(payload) => { /* a NOTIFY's payload */ }
-        Heard::Lost => { /* read again what must not be missed */ }
+loop {
+    match heard.recv().await {
+        Ok(Heard::Note(payload)) => { /* a NOTIFY's payload */ }
+        // The connection was lost, or this receiver fell behind: notes are gone either way.
+        Ok(Heard::Lost) | Err(RecvError::Lagged(_)) => { /* read again what must not be missed */ }
+        Err(RecvError::Closed) => break,
     }
 }
 ```
@@ -39,7 +42,8 @@ application holds one listener and one connection.
   listener dials again a second later and listens on every channel again.
 - **A loss is told.** Postgres keeps no note for a listener that is away. Each receiver hears `Heard::Lost`, so a
   reader that must not miss a note reads what it needs again.
-- **A slow receiver lags.** 1,024 notes wait for it; past that it is told it lagged, as `tokio`'s broadcast does.
+- **A slow receiver lags.** 1,024 notes wait for it; past that its `recv` answers `RecvError::Lagged`, as `tokio`'s
+  broadcast does, and it goes on from the oldest note still held.
 
 ## The connection
 

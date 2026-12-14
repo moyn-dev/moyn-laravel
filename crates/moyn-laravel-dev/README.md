@@ -77,7 +77,8 @@ fn build_folder() { check::build_folder_per_checkout(ROOT).assert(); }
 fn layers() { check::layers(ROOT, MODULES).assert(); }
 ```
 
-Each reads files only, and names every fault it finds with what would fix it.
+Each reads files, and names every fault it finds with what would fix it. `versions` also asks `cargo metadata`,
+offline, for what the lock file holds.
 
 - **`versions`**: every version is named in one place, exactly, and nothing else differs. Tools in `mise.toml`;
   the Postgres image in `mise.toml` and CI alike; crates in `Cargo.toml` in step with `Cargo.lock`, `laravel-rust`
