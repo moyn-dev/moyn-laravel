@@ -2,6 +2,23 @@
 
 Each crate's changes, newest first. The crates are below 1.0, so a minor release may change an API outright.
 
+## 0.1.2
+
+Only `moyn-laravel-mcp` changed; the other crates are as in 0.1.1.
+
+### moyn-laravel-mcp
+
+- A tool can declare its answer: `Tool::answers::<R>()` names the type the route answers on success, and
+  `tools/list` gives the tool an `outputSchema` derived from `R` as serde writes it (JSON Schema 2020-12, its
+  `$defs` inside). A type serde may write as something other than an object (a list, a string, an `Option`, an
+  enum with a unit variant) panics, as the protocol versions the endpoint speaks (2025-06-18, 2025-11-25) want an
+  object; an enum whose every variant is written as an object, such as an untagged enum of structs, counts as one.
+- A call of such a tool keeps the schema's promise: `structuredContent` only on success, none on a failure such as
+  a refused policy or a validation error, and a success whose route answers no JSON object is marked as an error.
+  Tools that declare no answer behave as before.
+- `Tool::name`, `Tool::input_schema` and `Tool::output_schema` give an application what `tools/list` lists, for
+  its own checks.
+
 ## 0.1.1
 
 Only `moyn-laravel-mcp` changed; the other crates are as in 0.1.0.

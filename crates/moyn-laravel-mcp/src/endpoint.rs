@@ -162,7 +162,7 @@ impl Middleware for Endpoint {
                         parts, call_body,
                     )))
                     .await;
-                match tool_result(response).await {
+                match tool_result(response, tool.output_schema.is_some()).await {
                     Ok(result) => result,
                     Err(refused) => {
                         let response = rpc_error(id, UNAUTHENTICATED, "Unauthenticated.");
@@ -244,7 +244,10 @@ fn route_request(tool: &Tool, mut arguments: Map<String, Value>) -> Option<larav
 /// A route's answer as a tool's result: its JSON as structured content, or its own content blocks when it answers a
 /// [`ToolResult`](crate::ToolResult); failures as results marked as errors, as MCP asks, except a refused token, which
 /// the whole call answers with `401` so a client can sign in.
-async fn tool_result(response: Response) -> Result<Value, Refused> {
+///
+/// A tool that declares its answer (`declared`) promises structured content of that shape: a failure then carries
+/// none, and a success without a JSON object is marked as an error.
+async fn tool_result(response: Response, declared: bool) -> Result<Value, Refused> {
     let response = response.into_http();
     let status = response.status();
     let challenge = response.headers().get(WWW_AUTHENTICATE).cloned();
@@ -271,23 +274,40 @@ async fn tool_result(response: Response) -> Result<Value, Refused> {
         let Some(content @ Value::Array(_)) = answer.remove("content") else {
             return Ok(failed("The route's content blocks were not a list."));
         };
-        let mut result = json!({ "content": content, "isError": !status.is_success() });
-        if let Some(structured @ Value::Object(_)) = answer.remove("structuredContent") {
-            result["structuredContent"] = structured;
-        }
-        return Ok(result);
+        let structured = answer.remove("structuredContent").filter(Value::is_object);
+        return Ok(with_structured(
+            json!({ "content": content }),
+            status.is_success(),
+            structured,
+            declared,
+        ));
     }
 
     let text = String::from_utf8_lossy(&bytes).into_owned();
-    let mut result = json!({
-        "content": [{ "type": "text", "text": text }],
-        "isError": !status.is_success(),
-    });
-    if let Ok(structured @ Value::Object(_)) = serde_json::from_str::<Value>(&text) {
+    let structured = serde_json::from_str::<Value>(&text).ok().filter(Value::is_object);
+    Ok(with_structured(
+        json!({ "content": [{ "type": "text", "text": text }] }),
+        status.is_success(),
+        structured,
+        declared,
+    ))
+}
+
+/// A result with its `isError` and, where it belongs, its structured content. A tool that declared its answer gives
+/// structured content only on success, where it must.
+fn with_structured(mut result: Value, success: bool, structured: Option<Value>, declared: bool) -> Value {
+    if declared && !success {
+        result["isError"] = json!(true);
+        return result;
+    }
+    if declared && structured.is_none() {
+        return failed("The route answered no JSON object, which the tool's output schema promises.");
+    }
+    result["isError"] = json!(!success);
+    if let Some(structured) = structured {
         result["structuredContent"] = structured;
     }
-
-    Ok(result)
+    result
 }
 
 fn failed(message: &str) -> Value {

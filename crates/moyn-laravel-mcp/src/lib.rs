@@ -8,6 +8,9 @@
 //! A route answers JSON, which becomes the call's text and structured content; or, asked for it, a [`ToolResult`]
 //! of MCP's own blocks, such as an image beside its text.
 //!
+//! A tool may also name the type its route answers ([`Tool::answers`]): `tools/list` then gives its `outputSchema`,
+//! derived from that type as serde writes it, and a call carries structured content only when it succeeds.
+//!
 //! # What is open and what is guarded
 //!
 //! Without a guard, the endpoint has none of its own; each tool's route has. So `initialize`, `ping` and

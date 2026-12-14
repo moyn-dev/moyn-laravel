@@ -1,7 +1,8 @@
-//! A tool: a route, and the input struct it validates.
+//! A tool: a route, the input struct it validates, and the answer it gives.
 
 use laravel::http::Method;
-use schemars::JsonSchema;
+use schemars::generate::SchemaSettings;
+use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
 /// A tool the endpoint offers: calling it sends a request to `uri`, with `{name}` parts filled from the call's
@@ -16,6 +17,8 @@ pub struct Tool {
     /// What fills an optional route parameter the call leaves out, by its name.
     pub(crate) stand_ins: Vec<(String, String)>,
     pub(crate) input_schema: Value,
+    /// The schema of what the route answers on success, when the tool declares it.
+    pub(crate) output_schema: Option<Value>,
 }
 
 /// The input of a tool whose route takes none besides its route parameters.
@@ -52,6 +55,59 @@ impl Tool {
     pub fn describe(mut self, description: impl Into<String>) -> Self {
         self.description = description.into();
         self
+    }
+
+    /// The route answers `R` on success, as serde writes it: `tools/list` gives its schema as the tool's
+    /// `outputSchema`, and a successful call's `structuredContent` is the route's JSON answer, or the structured value
+    /// of its [`ToolResult`](crate::ToolResult). Give the type the route itself answers, such as the `R` of its
+    /// `Json<R>`, so the schema can't drift from the answer.
+    ///
+    /// MCP's protocol versions up to `2025-11-25` want an object here; an enum whose every variant serde writes as
+    /// an object, such as an untagged enum of structs, counts as one and is listed with `type: "object"` beside its
+    /// branches. A failed call of such a tool carries no `structuredContent`, since
+    /// its error doesn't match the schema; and a successful one whose route answers no JSON object is marked as an
+    /// error.
+    ///
+    /// # Panics
+    ///
+    /// When serde may write `R` as something other than a JSON object, such as a list, a string, an `Option` or an
+    /// enum with a unit variant: a mistake in code.
+    #[must_use]
+    pub fn answers<R: JsonSchema>(mut self) -> Self {
+        let generator = SchemaGenerator::new(SchemaSettings::draft2020_12().for_serialize());
+        let mut schema = plain(serde_json::to_value(generator.into_root_schema_for::<R>()).unwrap_or_default());
+        let defs = schema.get("$defs").cloned().unwrap_or_default();
+        assert!(
+            writes_an_object(&schema, &defs, 0),
+            "The tool `{}` answers a type serde may write as something other than a JSON object; MCP wants a tool's \
+             structured answer to be an object.",
+            self.name
+        );
+        if let Some(object) = schema.as_object_mut() {
+            object.entry("type").or_insert_with(|| json!("object"));
+        }
+        self.output_schema = Some(schema);
+        self
+    }
+
+    /// The tool's name, as clients call it.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The schema of the tool's arguments, as `tools/list` gives it: the input struct's fields and the route
+    /// parameters.
+    #[must_use]
+    pub const fn input_schema(&self) -> &Value {
+        &self.input_schema
+    }
+
+    /// The schema of the tool's answer, as `tools/list` gives it, when it declares one with
+    /// [`answers`](Self::answers).
+    #[must_use]
+    pub const fn output_schema(&self) -> Option<&Value> {
+        self.output_schema.as_ref()
     }
 
     /// The route parameter `name`, such as `channel` in `/api/channels/{channel}/lines`, typed as `P`.
@@ -126,12 +182,50 @@ impl Tool {
             params: Vec::new(),
             stand_ins: Vec::new(),
             input_schema,
+            output_schema: None,
         }
     }
 
     pub(crate) fn listing(&self) -> Value {
-        json!({ "name": self.name, "description": self.description, "inputSchema": self.input_schema })
+        let mut listing =
+            json!({ "name": self.name, "description": self.description, "inputSchema": self.input_schema });
+        if let Some(output_schema) = &self.output_schema {
+            listing["outputSchema"] = output_schema.clone();
+        }
+        listing
     }
+}
+
+/// Whether every value `schema` allows is a JSON object: its type says so, or each branch of its `anyOf` or `oneOf`
+/// is one, or one part of its `allOf`, following `$ref`s into `defs`.
+fn writes_an_object(schema: &Value, defs: &Value, depth: usize) -> bool {
+    if depth > 32 {
+        return false;
+    }
+    let Some(schema) = schema.as_object() else {
+        return false;
+    };
+    if let Some(kind) = schema.get("type") {
+        return kind == "object";
+    }
+    if let Some(Value::String(reference)) = schema.get("$ref") {
+        return reference
+            .strip_prefix("#/$defs/")
+            .and_then(|name| defs.get(name))
+            .is_some_and(|target| writes_an_object(target, defs, depth + 1));
+    }
+    let every = |key: &str| {
+        schema.get(key).and_then(Value::as_array).is_some_and(|branches| {
+            !branches.is_empty() && branches.iter().all(|branch| writes_an_object(branch, defs, depth + 1))
+        })
+    };
+    if schema.contains_key("anyOf") || schema.contains_key("oneOf") {
+        return (!schema.contains_key("anyOf") || every("anyOf")) && (!schema.contains_key("oneOf") || every("oneOf"));
+    }
+    schema
+        .get("allOf")
+        .and_then(Value::as_array)
+        .is_some_and(|parts| parts.iter().any(|part| writes_an_object(part, defs, depth + 1)))
 }
 
 /// A schema without the keys that only name it.

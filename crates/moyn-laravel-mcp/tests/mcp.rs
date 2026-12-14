@@ -75,6 +75,36 @@ async fn paste(input: ValidRequest<Paste>) -> Json<serde_json::Value> {
     Json(json!({ "length": paste.text.len() }))
 }
 
+/// A kept note, as `store` answers it.
+#[derive(serde::Serialize, JsonSchema)]
+struct StoredNote {
+    folder: String,
+    title: String,
+    /// Left out when the note says nothing of it: serde writes it so, and the output schema says so.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pinned: Option<bool>,
+}
+
+/// What a picture's words name.
+#[derive(serde::Serialize, JsonSchema)]
+struct PictureWords {
+    note: String,
+}
+
+/// One answer of two shapes, untagged: its schema names no type of its own.
+#[derive(serde::Serialize, JsonSchema)]
+#[serde(untagged)]
+#[allow(dead_code)]
+enum Either {
+    Short { id: i64 },
+    Full { id: i64, title: String },
+}
+
+/// The titles, as a list: no object, though the tool says it answers one.
+async fn titles(_caller: Authenticated<Caller>) -> Json<serde_json::Value> {
+    Json(json!(["Milk", "Eggs"]))
+}
+
 #[laravel::query]
 #[derive(JsonSchema)]
 struct NoteFilter {
@@ -86,9 +116,11 @@ async fn store(caller: Authenticated<Caller>, input: ValidRequest<NewNote>) -> l
     let (note, request) = input.into_parts();
     let folder = request.route("folder").unwrap_or_default().to_owned();
 
-    Ok(Response::new(Json(
-        json!({ "folder": folder, "title": note.title, "pinned": note.pinned }),
-    ))
+    Ok(Response::new(Json(StoredNote {
+        folder,
+        title: note.title,
+        pinned: note.pinned,
+    }))
     .with_status(201))
 }
 
@@ -138,18 +170,24 @@ fn configure_reading(largest_message: Option<usize>) -> ApplicationBuilder {
                     .tool(
                         Tool::post::<NewNote>("note_store", "/api/folders/{folder}/notes")
                             .describe("Keep a note in a folder.")
-                            .param::<String>("folder"),
+                            .param::<String>("folder")
+                            .answers::<StoredNote>(),
                     )
                     .tool(Tool::get::<NoteFilter>("note_index", "/api/notes"))
                     .tool(Tool::patch::<NewNote>("note_update", "/api/notes/{note}").param::<i64>("note"))
                     .tool(Tool::delete::<NoInput>("note_destroy", "/api/notes/{note}").param::<i64>("note"))
-                    .tool(Tool::get::<NoInput>("note_picture", "/api/notes/{note}/picture").param::<i64>("note"))
+                    .tool(
+                        Tool::get::<NoInput>("note_picture", "/api/notes/{note}/picture")
+                            .param::<i64>("note")
+                            .answers::<PictureWords>(),
+                    )
                     .tool(Tool::post::<Paste>("paste_store", "/api/pastes"))
                     .tool(
                         Tool::post::<NewNote>("note_keep", "/api/folders/{folder}/notes")
                             .describe("Keep a note in a folder, the caller's own when none is named.")
                             .param_or::<String>("folder", "-"),
-                    ),
+                    )
+                    .tool(Tool::get::<NoInput>("note_titles", "/api/titles").answers::<Either>()),
             );
         })
         .with_services(|services| {
@@ -163,6 +201,7 @@ fn configure_reading(largest_message: Option<usize>) -> ApplicationBuilder {
                     route.patch("/notes/{note}", update);
                     route.delete("/notes/{note}", destroy);
                     route.get("/notes/{note}/picture", picture);
+                    route.get("/titles", titles);
                     route.post("/pastes", paste).middleware(LimitBody::megabytes(4));
                 });
             });
@@ -225,7 +264,7 @@ async fn a_call_goes_through_the_route_and_its_policy(app: Application) {
         .assert_json_path("result.isError", false)
         .assert_json_path(
             "result.structuredContent",
-            json!({ "folder": "inbox", "title": "Milk", "pinned": null }),
+            json!({ "folder": "inbox", "title": "Milk" }),
         );
 
     app.post("/mcp")
@@ -280,7 +319,7 @@ async fn the_routes_validation_answers_a_call(app: Application) {
     app.post("/mcp")
         .token("ada")
         .json(call(
-            "note_store",
+            "note_keep",
             json!({ "folder": "inbox", "title": "a title longer than twenty" }),
         ))
         .await
@@ -343,6 +382,147 @@ async fn a_route_may_answer_content_blocks_such_as_an_image(app: Application) {
         .assert_ok()
         .assert_header("content-type", "application/json")
         .assert_exact_json(json!({ "note": "4" }));
+}
+
+#[laravel::test(app = create)]
+async fn a_tool_that_declares_its_answer_lists_its_output_schema(app: Application) {
+    let listed = app
+        .post("/mcp")
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }))
+        .await
+        .json();
+    let tool = |name: &str| {
+        listed["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|tool| tool["name"] == name)
+            .unwrap()
+            .clone()
+    };
+
+    let store = tool("note_store");
+    let output = &store["outputSchema"];
+    assert_eq!(output["type"], "object", "{store}");
+    assert_eq!(output["properties"]["title"]["type"], "string", "{store}");
+    // As serde writes it: a field it may leave out is not required...
+    assert_eq!(output["required"], json!(["folder", "title"]), "{store}");
+    assert!(
+        output.get("$schema").is_none() && output.get("title").is_none(),
+        "{store}"
+    );
+
+    // An untagged enum of objects names no type of its own; it is taken as an object...
+    let titles = tool("note_titles");
+    assert_eq!(titles["outputSchema"]["type"], "object", "{titles}");
+    assert!(titles["outputSchema"]["anyOf"].is_array(), "{titles}");
+
+    assert!(tool("note_keep").get("outputSchema").is_none());
+}
+
+#[test]
+fn the_tool_gives_its_schemas_to_the_application() {
+    let tool = Tool::post::<NewNote>("note_store", "/api/folders/{folder}/notes")
+        .param::<String>("folder")
+        .answers::<StoredNote>();
+    assert_eq!(tool.name(), "note_store");
+    assert_eq!(tool.input_schema()["required"], json!(["title", "folder"]));
+    assert_eq!(tool.output_schema().unwrap()["properties"]["folder"]["type"], "string");
+    assert!(
+        Tool::get::<NoInput>("note_index", "/api/notes")
+            .output_schema()
+            .is_none()
+    );
+}
+
+/// An answer serde may write as a string or a number.
+#[derive(serde::Serialize, JsonSchema)]
+#[serde(untagged)]
+#[allow(dead_code)]
+enum Loose {
+    Word(String),
+    Count(i64),
+}
+
+/// An answer serde writes as a string for its unit variant.
+#[derive(serde::Serialize, JsonSchema)]
+#[allow(dead_code)]
+enum Mixed {
+    Nothing,
+    Note { title: String },
+}
+
+#[test]
+fn a_tool_may_not_declare_an_answer_that_may_be_no_object() {
+    fn refused<R: JsonSchema>() -> bool {
+        std::panic::catch_unwind(|| Tool::get::<NoInput>("note_titles", "/api/titles").answers::<R>()).is_err()
+    }
+    assert!(refused::<Vec<String>>());
+    assert!(refused::<String>());
+    assert!(refused::<Option<StoredNote>>());
+    assert!(refused::<Loose>());
+    assert!(refused::<Mixed>());
+    assert!(refused::<serde_json::Value>());
+    assert!(!refused::<StoredNote>());
+    assert!(!refused::<Either>());
+}
+
+#[laravel::test(app = create)]
+async fn a_declared_answer_is_structured_on_success_only(app: Application) {
+    app.post("/mcp")
+        .token("ada")
+        .json(call(
+            "note_store",
+            json!({ "folder": "inbox", "title": "Milk", "pinned": true }),
+        ))
+        .await
+        .assert_ok()
+        .assert_json_path("result.isError", false)
+        .assert_json_path(
+            "result.structuredContent",
+            json!({ "folder": "inbox", "title": "Milk", "pinned": true }),
+        );
+
+    // The policy's refusal is no stored note, so it carries no structured content...
+    let refused = app
+        .post("/mcp")
+        .token("bob")
+        .json(call("note_store", json!({ "folder": "inbox", "title": "Milk" })))
+        .await
+        .json();
+    assert_eq!(refused["result"]["isError"], true, "{refused}");
+    assert!(refused["result"].get("structuredContent").is_none(), "{refused}");
+    assert!(!refused["result"]["content"][0]["text"].as_str().unwrap().is_empty());
+
+    // Nor does the route's validation...
+    let invalid = app
+        .post("/mcp")
+        .token("ada")
+        .json(call(
+            "note_store",
+            json!({ "folder": "inbox", "title": "a title longer than twenty" }),
+        ))
+        .await
+        .json();
+    assert_eq!(invalid["result"]["isError"], true, "{invalid}");
+    assert!(invalid["result"].get("structuredContent").is_none(), "{invalid}");
+}
+
+#[laravel::test(app = create)]
+async fn a_route_that_breaks_its_declared_answer_fails_the_call(app: Application) {
+    let called = app
+        .post("/mcp")
+        .token("ada")
+        .json(call("note_titles", json!({})))
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(called["result"]["isError"], true, "{called}");
+    assert!(called["result"].get("structuredContent").is_none(), "{called}");
+    assert_eq!(
+        called["result"]["content"][0]["text"],
+        "The route answered no JSON object, which the tool's output schema promises."
+    );
 }
 
 #[laravel::test(app = create)]
