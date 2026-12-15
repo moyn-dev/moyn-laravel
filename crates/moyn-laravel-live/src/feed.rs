@@ -14,10 +14,10 @@ use crate::{LiveEvent, LiveStream};
 
 /// How long a ticket opens a socket for. A socket opened in time reads on for as long as it stays open.
 pub const TICKET_LIFE: SignedDuration = SignedDuration::from_secs(30);
-/// How long a socket not seen counts as here: three of its sweeps.
 /// The longest holder, as `live_presences.holder` takes it.
 const HOLDER_MAX: usize = 255;
 
+/// How long a socket not seen counts as here: three of its sweeps.
 pub(crate) const HERE_FOR: SignedDuration = SignedDuration::from_secs(15);
 
 /// What a ticket holds, sealed under the application's key: one stream, who reads it, and until when.

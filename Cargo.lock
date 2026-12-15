@@ -2422,7 +2422,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-dev"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "laravel-rust",
  "serde_json",
@@ -2433,7 +2433,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-hooks"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "hex",
  "hmac",
@@ -2446,7 +2446,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-inertia"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "inventory",
  "laravel-rust",
@@ -2458,25 +2458,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-listen"
-version = "0.2.0"
-dependencies = [
- "futures-util",
- "laravel-rust",
- "percent-encoding",
- "rustls",
- "rustls-native-certs",
- "tokio",
- "tokio-postgres",
- "tokio-postgres-rustls",
- "tracing",
- "url",
- "webpki-roots",
-]
-
-[[package]]
-name = "moyn-laravel-listen"
-version = "0.2.0"
-source = "git+https://github.com/moyn-dev/moyn-laravel?rev=845aae5762c912f05fa5c978e3aca27f7dbb4bb8#845aae5762c912f05fa5c978e3aca27f7dbb4bb8"
+version = "0.3.0"
 dependencies = [
  "futures-util",
  "laravel-rust",
@@ -2493,12 +2475,12 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-live"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "axum",
  "futures-util",
  "laravel-rust",
- "moyn-laravel-listen 0.2.0 (git+https://github.com/moyn-dev/moyn-laravel?rev=845aae5762c912f05fa5c978e3aca27f7dbb4bb8)",
+ "moyn-laravel-listen",
  "serde",
  "serde_json",
  "tokio",
@@ -2510,7 +2492,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-mail-mailpit"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
  "laravel-rust",
@@ -2522,7 +2504,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-mail-scaleway"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
  "laravel-rust",
@@ -2533,7 +2515,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-mcp"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
  "http-body-util",
@@ -2545,11 +2527,11 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-relay"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "http",
  "laravel-rust",
- "moyn-laravel-listen 0.2.0",
+ "moyn-laravel-listen",
  "serde",
  "serde_json",
  "tokio",
@@ -2559,7 +2541,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-signin"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",

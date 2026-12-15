@@ -8,8 +8,7 @@
 //! the table is the truth, and a lost notify costs a moment, never an event.
 //!
 //! `moyn-laravel-relay` sits beside this crate and does the other job: it tells an Inertia page "something changed,
-//! ask again", with no table and no order. The two share only the listening connection; see the relay's docs for
-//! how they would merge.
+//! ask again", with no table and no order. The two share only the listening connection.
 //!
 //! A socket only reads. Each one is told who reads the stream with it ([`present`]), by the holder its ticket names;
 //! that is kept only while the socket lives, never numbered nor replayed. [`clear`] removes a stream and its events.

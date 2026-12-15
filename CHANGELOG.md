@@ -15,9 +15,9 @@ Each crate's changes, newest first. The crates are below 1.0, so a minor release
 ### moyn-laravel-dev
 
 - `check::versions` fails a `Cargo.lock` that holds a crate taken by git more than once: at two commits, or by git
-  and by path. Cargo builds each copy and their types differ, so a process then holds two of what it should hold
-  once, such as `-listen`'s connection, without a word. An application whose lock has such a pair turns red on
-  taking this release, and is told which crate and from where.
+  and by path. A copy from the registry beside it is left alone. Cargo builds each copy and their types differ, so a
+  process then holds two of what it should hold once, such as `-listen`'s connection, without a word. An application
+  whose lock has such a pair turns red on taking this release, and is told which crate and from where.
 
 ## 0.2.0
 
