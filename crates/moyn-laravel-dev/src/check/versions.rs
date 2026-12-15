@@ -173,6 +173,16 @@ fn cargo(root: &Path, rust: &str) -> Problems {
             ));
         }
     }
+    if let Some(lock) = read(root, "Cargo.lock") {
+        for (name, sources) in built_twice(&lock) {
+            problems.push(format!(
+                "Cargo.lock: {name} is built {} times, from {}; take it at one commit everywhere, also where a crate \
+                 of ours names it, or the app holds two of what it should hold one of",
+                sources.len(),
+                sources.join(" and ")
+            ));
+        }
+    }
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
     let locked = Command::new(cargo)
         .args([
@@ -194,6 +204,37 @@ fn cargo(root: &Path, rust: &str) -> Problems {
         Err(error) => problems.push(format!("cargo did not run: {error}")),
     }
     problems
+}
+
+/// The crates a lock file holds more than once outside the registry with a git source among them, each with where
+/// its copies come from: a crate taken by git at two commits, or by git and by path. Cargo builds each copy, and
+/// their types differ, so what a process should hold once (a listener, say) it then holds once per copy, without a
+/// word. A copy from the registry beside one from git is another version of the crate by its number, as two from
+/// the registry are, and is left alone.
+fn built_twice(lock: &str) -> Vec<(String, Vec<String>)> {
+    let mut seen: Vec<(String, Vec<String>)> = Vec::new();
+    for block in lock.split("[[package]]").skip(1) {
+        let field = |key: &str| {
+            block
+                .lines()
+                // The block ends where the next table begins, such as `[[patch.unused]]` after the last package.
+                .take_while(|line| !line.starts_with('['))
+                .find_map(|line| line.strip_prefix(key)?.trim().strip_prefix("= \""))
+                .and_then(|rest| rest.split('"').next())
+        };
+        let Some(name) = field("name") else { continue };
+        // A path crate has no source.
+        let source = field("source").unwrap_or("a path");
+        if source.starts_with("registry+") {
+            continue;
+        }
+        match seen.iter_mut().find(|(seen, _)| seen == name) {
+            Some((_, sources)) => sources.push(source.to_owned()),
+            None => seen.push((name.to_owned(), vec![source.to_owned()])),
+        }
+    }
+    seen.retain(|(_, sources)| sources.len() > 1 && sources.iter().any(|source| source.starts_with("git+")));
+    seen
 }
 
 fn npm(root: &Path, node: &str) -> Problems {
@@ -452,6 +493,67 @@ pub(crate) mod tests {
         let cargo = format!("{CARGO}\n[dependencies]\nx = {{ git = \"https://example.com/x\" }}\n");
         let tree = Tree::new(&[("Cargo.toml", cargo.leak())]);
         assert!(cargo_problems(&tree).contains("pin a git dependency to a commit"));
+    }
+
+    #[test]
+    fn a_crate_taken_by_git_at_two_commits_is_found_and_two_versions_from_the_registry_are_not() {
+        let lock = "version = 4\n\n\
+            [[package]]\nname = \"listen\"\nversion = \"0.2.0\"\n\
+            source = \"git+https://example.com/ours?rev=aaa#aaa\"\n\n\
+            [[package]]\nname = \"listen\"\nversion = \"0.3.0\"\n\
+            source = \"git+https://example.com/ours?rev=bbb#bbb\"\n\n\
+            [[package]]\nname = \"relay\"\nversion = \"0.3.0\"\n\
+            source = \"git+https://example.com/ours?rev=bbb#bbb\"\n\n\
+            [[package]]\nname = \"base64\"\nversion = \"0.21.7\"\n\
+            source = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n\
+            [[package]]\nname = \"base64\"\nversion = \"0.22.1\"\n\
+            source = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n\
+            [[package]]\nname = \"app\"\nversion = \"0.1.0\"\n";
+        assert_eq!(
+            built_twice(lock),
+            [(
+                "listen".to_owned(),
+                vec![
+                    "git+https://example.com/ours?rev=aaa#aaa".to_owned(),
+                    "git+https://example.com/ours?rev=bbb#bbb".to_owned()
+                ]
+            )]
+        );
+    }
+
+    #[test]
+    fn a_crate_taken_by_git_and_by_path_is_found() {
+        let lock = "[[package]]\nname = \"listen\"\nversion = \"0.2.0\"\n\n\
+            [[package]]\nname = \"listen\"\nversion = \"0.2.0\"\n\
+            source = \"git+https://example.com/ours?rev=aaa#aaa\"\n";
+        let found = built_twice(lock);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].1, ["a path", "git+https://example.com/ours?rev=aaa#aaa"]);
+    }
+
+    #[test]
+    fn a_fork_by_git_beside_the_registry_s_version_is_left_alone() {
+        let lock = "[[package]]\nname = \"tower\"\nversion = \"0.4.13\"\n\
+            source = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n\
+            [[package]]\nname = \"tower\"\nversion = \"0.5.2\"\n\
+            source = \"git+https://example.com/fork?rev=aaa#aaa\"\n";
+        assert_eq!(built_twice(lock), []);
+    }
+
+    #[test]
+    fn an_unused_patch_after_the_last_package_is_not_read_as_its_source() {
+        let lock = "[[package]]\nname = \"listen\"\nversion = \"0.2.0\"\n\
+            source = \"git+https://example.com/ours?rev=aaa#aaa\"\n\n\
+            [[package]]\nname = \"app\"\nversion = \"0.1.0\"\n\n\
+            [[patch.unused]]\nname = \"listen\"\nversion = \"0.2.0\"\n\
+            source = \"git+https://example.com/ours?rev=bbb#bbb\"\n\n\
+            [[package]]\nname = \"app\"\nversion = \"0.1.0\"\n\
+            source = \"git+https://example.com/ours?rev=ccc#ccc\"\n";
+        assert_eq!(built_twice("version = 4\n"), []);
+        // Read wrongly, the first `app` would take the patch's source and stand twice by git.
+        let found = built_twice(lock);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].1, ["a path", "git+https://example.com/ours?rev=ccc#ccc"]);
     }
 
     fn cargo_problems(tree: &Tree) -> String {

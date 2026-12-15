@@ -49,7 +49,7 @@ jobs:
             # What each crate would ship: its licence and README must be in it.
             - name: Package the public crates
               run: |
-                  for crate in moyn-laravel-signin moyn-laravel-mcp moyn-laravel-hooks moyn-laravel-mail-mailpit moyn-laravel-mail-scaleway moyn-laravel-inertia moyn-laravel-relay moyn-laravel-listen moyn-laravel-dev; do
+                  for crate in moyn-laravel-signin moyn-laravel-mcp moyn-laravel-hooks moyn-laravel-mail-mailpit moyn-laravel-mail-scaleway moyn-laravel-inertia moyn-laravel-relay moyn-laravel-listen moyn-laravel-dev moyn-laravel-live; do
                       files=$(cargo package --list -p "$crate")
                       for needed in LICENSE README.md Cargo.toml; do
                           grep -qx "$needed" <<<"$files" || { echo "$crate ships no $needed"; exit 1; }

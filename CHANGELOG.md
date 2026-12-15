@@ -2,6 +2,23 @@
 
 Each crate's changes, newest first. The crates are below 1.0, so a minor release may change an API outright.
 
+## 0.3.0
+
+`moyn-laravel-live` joins, and `moyn-laravel-dev` gains a check; the other crates are as in 0.2.0.
+
+### moyn-laravel-live
+
+- New here, as it stood in our private repo. A live stream: numbered events stored in Postgres, read over a
+  WebSocket from the last number a reader holds. It shares its listening connection with `-relay`, through
+  `-listen`; with all three in this repository an application takes them at one commit.
+
+### moyn-laravel-dev
+
+- `check::versions` fails a `Cargo.lock` that holds a crate taken by git more than once: at two commits, or by git
+  and by path. A copy from the registry beside it is left alone. Cargo builds each copy and their types differ, so a
+  process then holds two of what it should hold once, such as `-listen`'s connection, without a word. An application
+  whose lock has such a pair turns red on taking this release, and is told which crate and from where.
+
 ## 0.2.0
 
 Four crates join, as they stood in our private repo; the other five are as in 0.1.2.
