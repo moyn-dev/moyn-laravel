@@ -82,7 +82,8 @@ offline, for what the lock file holds.
 
 - **`versions`**: every version is named in one place, exactly, and nothing else differs. Tools in `mise.toml`;
   the Postgres image in `mise.toml` and CI alike; crates in `Cargo.toml` in step with `Cargo.lock`, `laravel-rust`
-  pinned with `=`, a git dependency at a `rev`; npm packages exact and in step with the lock file; CI actions at a
+  pinned with `=`, a git dependency at a `rev`, and no crate taken by git in the lock file twice (cargo builds
+  both, and a process then holds two of what it should hold one of); npm packages exact and in step with the lock file; CI actions at a
   tag or a commit; the starter's agent skills as the starter has them at the pinned tag.
 - **`build_folder_per_checkout`**: Cargo's `build-dir` gives each checkout a folder of its own. One folder for
   several checkouts hands one checkout another's binary, and with it another's `.env`.

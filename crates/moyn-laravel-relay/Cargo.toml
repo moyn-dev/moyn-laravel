@@ -16,7 +16,7 @@ include = ["src", "client", "README.md", "LICENSE"]
 [dependencies]
 laravel-rust = { workspace = true, features = ["database-postgres"] }
 http = "1"
-# The one LISTEN connection of the process, shared with every crate that listens.
+# The one LISTEN connection of the process, shared with moyn-laravel-live.
 moyn-laravel-listen = { path = "../moyn-laravel-listen" }
 serde = { workspace = true }
 serde_json = { workspace = true }

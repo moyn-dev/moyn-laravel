@@ -1,4 +1,4 @@
-//! Postgres `LISTEN`, once per process: the part `moyn-laravel-relay` and every other crate that listens share.
+//! Postgres `LISTEN`, once per process: the part `moyn-laravel-live` and `moyn-laravel-relay` share.
 //!
 //! A pooled connection goes back to the pool after each query, and its `LISTEN` with it, so hearing `NOTIFY` takes a
 //! connection of its own. [`Listener`] holds one for the whole process and carries every channel a crate asks for on

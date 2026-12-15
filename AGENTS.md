@@ -11,5 +11,5 @@ Building blocks for Laravel for Rust applications, a crate each; see [README.md]
 - **A package can't register the session guard**; it brings guard types, and the application registers them.
 - **Test fakes sit behind a `testing` feature**, so a production build never compiles them.
 - The checks: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. The Mailpit
-  transport's tests need Mailpit at `MAILPIT_URL`; the tests of `-listen` and `-relay` need PostgreSQL at
+  transport's tests need Mailpit at `MAILPIT_URL`; the tests of `-listen`, `-relay` and `-live` need PostgreSQL at
   `DATABASE_URL`, and one of `-dev` is skipped without it.

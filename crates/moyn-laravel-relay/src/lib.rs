@@ -24,10 +24,11 @@
 //! moyn_laravel_relay::tell([user_id], "chat.changed", &[("conversation", 12), ("seq", 41)]).await?;
 //! ```
 //!
-//! # What it is not
+//! # Beside `moyn-laravel-live`
 //!
-//! It is no event log: it hands out no numbered events, in order, each once. This crate keeps no table: the app
-//! keeps its own numbers (a counter per conversation, say) and a hint names the new one.
+//! `moyn-laravel-live` hands out numbered events, in order, each once, from a table, over a WebSocket. This crate
+//! keeps no table: the app keeps its own numbers (a counter per conversation, say) and a hint names the new one. The
+//! two share only the listening connection.
 
 mod hub;
 mod stream;
