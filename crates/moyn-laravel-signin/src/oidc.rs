@@ -18,7 +18,9 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
-use crate::{Error, Identity, Rejection};
+use laravel::auth::social::Token;
+
+use crate::{Arrival, Ask, Error, Identity, Rejection};
 
 /// The algorithms an ID token may be signed with: the issuer's public keys only, never a shared secret or `none`.
 const ALGORITHMS: [Algorithm; 8] = [
@@ -66,7 +68,7 @@ struct Claims {
     picture: Option<String>,
 }
 
-pub(crate) async fn redirect(name: &str, issuer: &str, session: &Session) -> Result<String, Error> {
+pub(crate) async fn redirect(name: &str, issuer: &str, ask: &Ask, session: &Session) -> Result<String, Error> {
     let credentials = credentials(name)?;
     let metadata = discover(issuer).await?;
     let pending = Pending {
@@ -78,27 +80,39 @@ pub(crate) async fn redirect(name: &str, issuer: &str, session: &Session) -> Res
     let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(pending.verifier.as_bytes()));
     let mut url = url::Url::parse(&metadata.authorization_endpoint)
         .map_err(|error| Error::Provider(format!("{name}'s authorization endpoint is invalid: {error}")))?;
-    url.query_pairs_mut()
-        .append_pair("client_id", &credentials.client_id)
-        .append_pair("redirect_uri", &pending.callback_url)
-        .append_pair("response_type", "code")
-        .append_pair("scope", "openid email profile")
-        .append_pair("state", &pending.state)
-        .append_pair("nonce", &pending.nonce)
-        .append_pair("code_challenge", &challenge)
-        .append_pair("code_challenge_method", "S256");
+    let mut scopes = vec!["openid", "email", "profile"];
+    for scope in ask.asked_scopes() {
+        if !scopes.contains(&scope.as_str()) {
+            scopes.push(scope);
+        }
+    }
+    {
+        let mut query = url.query_pairs_mut();
+        query
+            .append_pair("client_id", &credentials.client_id)
+            .append_pair("redirect_uri", &pending.callback_url)
+            .append_pair("response_type", "code")
+            .append_pair("scope", &scopes.join(" "))
+            .append_pair("state", &pending.state)
+            .append_pair("nonce", &pending.nonce)
+            .append_pair("code_challenge", &challenge)
+            .append_pair("code_challenge_method", "S256");
+        for (key, value) in ask.asked_params() {
+            query.append_pair(key, value);
+        }
+    }
     session.put(&session_key(name), &pending);
 
     Ok(url.into())
 }
 
-pub(crate) async fn identity(
+pub(crate) async fn arrival(
     name: &str,
     issuer: &str,
     trust_email: bool,
     session: &Session,
     request: &Request,
-) -> Result<Identity, Error> {
+) -> Result<Arrival, Error> {
     let credentials = credentials(name)?;
     let query: Vec<(String, String)> =
         url::form_urlencoded::parse(request.uri().query().unwrap_or_default().as_bytes())
@@ -123,11 +137,15 @@ pub(crate) async fn identity(
     let code = param("code").ok_or(Error::InvalidState)?;
 
     let metadata = discover(issuer).await?;
-    let id_token = exchange(name, &metadata, &credentials, &pending, code).await?;
+    let answer = exchange(name, &metadata, &credentials, &pending, code).await?;
+    let id_token = answer
+        .get("id_token")
+        .and_then(Value::as_str)
+        .ok_or_else(|| provider_error(format!("{name}'s token response has no ID token")))?;
     let keys = keys(name, &metadata).await?;
     let claims = verify(
         name,
-        &id_token,
+        id_token,
         &keys,
         &metadata.issuer,
         &credentials.client_id,
@@ -141,14 +159,25 @@ pub(crate) async fn identity(
             _ => false,
         };
 
-    Ok(Identity {
-        provider: name.to_owned(),
-        subject: claims.sub,
-        email: claims.email.filter(|_| verified),
-        name: claims.name,
-        username: claims.preferred_username,
-        picture: claims.picture,
+    Ok(Arrival {
+        identity: Identity {
+            provider: name.to_owned(),
+            subject: claims.sub,
+            email: claims.email.filter(|_| verified),
+            name: claims.name,
+            username: claims.preferred_username,
+            picture: claims.picture,
+        },
+        token: crate::token::read(&answer),
     })
+}
+
+/// A new token for `refresh`, at the token endpoint discovery names.
+pub(crate) async fn refresh(name: &str, issuer: &str, refresh: &str) -> Result<Token, Error> {
+    let credentials = credentials(name)?;
+    let metadata = discover(issuer).await?;
+
+    crate::token::refresh(name, &metadata.token_endpoint, &credentials, refresh).await
 }
 
 fn credentials(name: &str) -> Result<Credentials, Error> {
@@ -209,7 +238,7 @@ async fn exchange(
     credentials: &Credentials,
     pending: &Pending,
     code: &str,
-) -> Result<String, Error> {
+) -> Result<Value, Error> {
     let response = client::post(&metadata.token_endpoint)
         .header("accept", "application/json")
         .form([
@@ -231,10 +260,7 @@ async fn exchange(
         )));
     }
 
-    body.get("id_token")
-        .and_then(Value::as_str)
-        .map(str::to_owned)
-        .ok_or_else(|| provider_error(format!("{name}'s token response has no ID token")))
+    Ok(body)
 }
 
 fn verify(name: &str, token: &str, keys: &JwkSet, issuer: &str, client_id: &str, nonce: &str) -> Result<Claims, Error> {
