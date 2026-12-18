@@ -13,19 +13,25 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::http::client;
 use laravel::session::Session;
 use laravel::testing::prelude::*;
-use moyn_laravel_signin::{Identity, SignInServiceProvider};
+use moyn_laravel_signin::{Ask, Error, Identity, SignInServiceProvider, Token};
 use serde_json::{Value, json};
 
 const ISSUER: &str = "https://idp.example.test";
 const CLIENT_ID: &str = "app-client";
 
 fn configure() -> ApplicationBuilder {
+    configure_with("idp,tailnet,google")
+}
+
+fn configure_with(providers: &'static str) -> ApplicationBuilder {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
             ("APP_URL", "https://app.example.test"),
             ("SESSION_DRIVER", "memory"),
-            ("SIGNIN_PROVIDERS", "idp,tailnet,google"),
+            ("SIGNIN_PROVIDERS", providers),
+            ("GITHUB_CLIENT_ID", "gh-client"),
+            ("GITHUB_CLIENT_SECRET", "not-a-secret"),
             ("IDP_ISSUER", ISSUER),
             ("IDP_LABEL", "Example"),
             ("IDP_CLIENT_ID", CLIENT_ID),
@@ -44,7 +50,18 @@ fn configure() -> ApplicationBuilder {
                     "/auth/{provider}/redirect",
                     async |Params(provider): Params<String>, session: Session, request: Request| {
                         laravel::Result::<Redirect>::Ok(
-                            moyn_laravel_signin::redirect(&provider, &session, &request).await?,
+                            moyn_laravel_signin::redirect(&provider, &Ask::default(), &session, &request).await?,
+                        )
+                    },
+                );
+                route.get(
+                    "/auth/{provider}/ask",
+                    async |Params(provider): Params<String>, session: Session, request: Request| {
+                        let ask = Ask::default()
+                            .scopes(["drive.file", "openid"])
+                            .param("access_type", "offline");
+                        laravel::Result::<Redirect>::Ok(
+                            moyn_laravel_signin::redirect(&provider, &ask, &session, &request).await?,
                         )
                     },
                 );
@@ -52,8 +69,8 @@ fn configure() -> ApplicationBuilder {
                     "/auth/{provider}/callback",
                     async |Params(provider): Params<String>, session: Session, request: Request| {
                         Json(
-                            match moyn_laravel_signin::identity(&provider, &session, &request).await {
-                                Ok(identity) => json!({ "identity": identity }),
+                            match moyn_laravel_signin::arrival(&provider, &session, &request).await {
+                                Ok(arrival) => json!({ "identity": arrival.identity, "token": arrival.token }),
                                 Err(error) => json!({ "error": format!("{error:?}") }),
                             },
                         )
@@ -66,6 +83,10 @@ fn configure() -> ApplicationBuilder {
 
 fn create() -> Application {
     configure().create()
+}
+
+fn on_github() -> Application {
+    configure_with("github,idp").create()
 }
 
 /// An issuer's signing key, as its keys endpoint shows it.
@@ -141,9 +162,21 @@ fn fake_issuer(issuer: &'static str, key: &Key, minted: &Minted) -> client::Http
             }),
         )
         .with(&format!("{issuer}/keys"), json!({ "keys": [key.jwk()] }))
-        .with(&format!("{issuer}/token"), move |_: &client::Request| {
+        .with(&format!("{issuer}/token"), move |request: &client::Request| {
+            if request.data()["grant_type"] == "refresh_token" {
+                return match request.data()["refresh_token"].as_str() {
+                    Some("a-refresh-token") => client::response().status(200).json(json!({
+                        "access_token": "a-new-access-token", "token_type": "Bearer", "expires_in": 3600,
+                    })),
+                    Some("a-down-token") => client::response().status(503).json(json!({})),
+                    _ => client::response().status(400).json(json!({ "error": "invalid_grant" })),
+                };
+            }
             let token = minted.lock().expect("the minted token").clone();
-            json!({ "access_token": "an-access-token", "token_type": "Bearer", "id_token": token })
+            client::response().status(200).json(json!({
+                "access_token": "an-access-token", "token_type": "Bearer", "id_token": token,
+                "refresh_token": "a-refresh-token", "expires_in": 3600, "scope": "openid email profile",
+            }))
         })
 }
 
@@ -458,4 +491,167 @@ async fn the_fake_answers_for_a_provider(app: Application) {
         answer["identity"],
         json!(Identity::new("idp", "user-7").email("lin@example.test"))
     );
+}
+
+#[laravel::test(app = create)]
+async fn an_openid_connect_callback_carries_the_access_and_refresh_tokens(app: Application) {
+    let key = Key::new("k1");
+    let minted = Minted::default();
+    let _http = fake_issuer(ISSUER, &key, &minted);
+
+    let answer = sign_in(&app, "idp", &minted, None, |nonce| key.sign("k1", &claims(nonce))).await;
+
+    assert_eq!(answer["token"]["access"], "an-access-token");
+    assert_eq!(answer["token"]["refresh"], "a-refresh-token");
+    assert_eq!(answer["token"]["scopes"], json!(["openid", "email", "profile"]));
+    assert!(answer["token"]["expires_at"].is_string(), "{answer}");
+}
+
+#[laravel::test(app = create)]
+async fn a_redirect_asks_for_the_scopes_and_parameters_named(app: Application) {
+    let key = Key::new("k1");
+    let minted = Minted::default();
+    let _http = fake_issuer(ISSUER, &key, &minted);
+
+    let redirect = app.get("/auth/idp/ask").await;
+    let query = query_of(redirect.header("location").expect("a location"));
+
+    assert_eq!(param(&query, "scope"), "openid email profile drive.file");
+    assert_eq!(param(&query, "access_type"), "offline");
+}
+
+#[test]
+#[should_panic(expected = "sets the `nonce` parameter itself")]
+fn an_ask_may_not_name_a_parameter_the_sign_in_sets() {
+    let _ = Ask::default().param("nonce", "mine");
+}
+
+#[laravel::test(app = on_github)]
+async fn a_github_callback_carries_its_token(app: Application) {
+    let _social = laravel::auth::social::fake().with(
+        laravel::auth::social::Provider::GITHUB,
+        laravel::auth::social::User::fake("4711").name("Ada"),
+    );
+
+    let answer: Value = app.get("/auth/github/callback").await.json();
+
+    assert_eq!(answer["identity"]["subject"], "4711");
+    assert_eq!(answer["token"]["access"], "fake-token");
+}
+
+#[laravel::test(app = on_github)]
+async fn github_asks_for_the_parameters_named(app: Application) {
+    let redirect = app.get("/auth/github/ask").await;
+    let location = redirect.header("location").expect("a location").to_owned();
+    let query = query_of(&location);
+
+    assert!(
+        location.starts_with("https://github.com/login/oauth/authorize?"),
+        "{location}"
+    );
+    assert_eq!(param(&query, "access_type"), "offline");
+    assert!(param(&query, "scope").contains("drive.file"), "{location}");
+}
+
+fn held(refresh: Option<&str>) -> Token {
+    Token {
+        access: "an-old-access-token".to_owned(),
+        refresh: refresh.map(str::to_owned),
+        expires_at: None,
+        scopes: vec!["openid".to_owned(), "email".to_owned()],
+    }
+}
+
+#[laravel::test(app = create)]
+async fn a_refresh_keeps_the_refresh_token_and_scopes_the_answer_left_out(_app: Application) {
+    let key = Key::new("k1");
+    let _http = fake_issuer(ISSUER, &key, &Minted::default());
+
+    let new = moyn_laravel_signin::refresh("idp", &held(Some("a-refresh-token")))
+        .await
+        .expect("a refresh");
+
+    assert_eq!(new.access, "a-new-access-token");
+    assert_eq!(new.refresh.as_deref(), Some("a-refresh-token"));
+    assert_eq!(new.scopes, ["openid", "email"]);
+    assert!(new.expires_at.is_some());
+}
+
+#[laravel::test(app = create)]
+async fn a_refresh_refused_for_good_is_told_apart_from_one_that_may_pass(_app: Application) {
+    let key = Key::new("k1");
+    let _http = fake_issuer(ISSUER, &key, &Minted::default());
+
+    let refused = moyn_laravel_signin::refresh("idp", &held(Some("a-used-token"))).await;
+    assert!(matches!(refused, Err(Error::RefreshRefused(_))), "{refused:?}");
+
+    let down = moyn_laravel_signin::refresh("idp", &held(Some("a-down-token"))).await;
+    assert!(matches!(down, Err(Error::Provider(_))), "{down:?}");
+
+    let none = moyn_laravel_signin::refresh("idp", &held(None)).await;
+    assert!(matches!(none, Err(Error::RefreshRefused(_))), "{none:?}");
+}
+
+#[laravel::test(app = on_github)]
+async fn github_refreshes_at_its_token_endpoint_and_its_refusal_is_for_good(_app: Application) {
+    let http = client::fake()
+        .prevent_stray_requests()
+        .with("https://github.com/login/oauth/access_token", |request: &client::Request| {
+            if request.data()["refresh_token"] == "ghr_good" {
+                json!({
+                    "access_token": "ghu_new", "expires_in": 28800, "refresh_token": "ghr_next",
+                    "refresh_token_expires_in": 15_897_600, "scope": "", "token_type": "bearer",
+                })
+            } else {
+                // GitHub answers a dead refresh token with 200 and an error.
+                json!({ "error": "bad_refresh_token", "error_description": "The refresh token passed is incorrect or expired." })
+            }
+        });
+
+    let new = moyn_laravel_signin::refresh("github", &held(Some("ghr_good")))
+        .await
+        .expect("a refresh");
+    assert_eq!(new.access, "ghu_new");
+    assert_eq!(new.refresh.as_deref(), Some("ghr_next"));
+    http.assert_sent(|request| {
+        request.data()["grant_type"] == "refresh_token"
+            && request.data()["client_id"] == "gh-client"
+            && request.data()["client_secret"] == "not-a-secret"
+    });
+
+    let refused = moyn_laravel_signin::refresh("github", &held(Some("ghr_used"))).await;
+    assert!(matches!(refused, Err(Error::RefreshRefused(_))), "{refused:?}");
+}
+
+#[laravel::test(app = create)]
+async fn the_fake_gives_a_token_and_answers_refreshes(app: Application) {
+    let fake = moyn_laravel_signin::fake()
+        .await
+        .with("idp", Identity::new("idp", "user-7"))
+        .token("idp", held(Some("r1")))
+        .refreshes(
+            "idp",
+            Token {
+                access: "fresh".to_owned(),
+                refresh: None,
+                expires_at: None,
+                scopes: Vec::new(),
+            },
+        );
+
+    let answer: Value = app.get("/auth/idp/callback").await.json();
+    assert_eq!(answer["token"]["access"], "an-old-access-token");
+    let redirect = app.get("/auth/idp/ask").await;
+    redirect.assert_redirect_to("https://signin.fake/idp/authorize?scope=drive.file+openid&access_type=offline");
+
+    let new = moyn_laravel_signin::refresh("idp", &held(Some("r1")))
+        .await
+        .expect("a refresh");
+    assert_eq!((new.access.as_str(), new.refresh.as_deref()), ("fresh", Some("r1")));
+    assert_eq!(fake.refreshes_asked("idp"), 1);
+
+    let fake = fake.refuses_refresh("idp");
+    let refused = moyn_laravel_signin::refresh("idp", &held(Some("r1"))).await;
+    assert!(matches!(refused, Err(Error::RefreshRefused(_))), "{refused:?}");
+    assert_eq!(fake.refreshes_asked("idp"), 2);
 }

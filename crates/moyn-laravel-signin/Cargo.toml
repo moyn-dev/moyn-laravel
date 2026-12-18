@@ -1,6 +1,6 @@
 [package]
 name = "moyn-laravel-signin"
-description = "Sign-in by OpenID Connect, configured per provider by issuer, and GitHub: hands the application a verified identity."
+description = "Sign-in by OpenID Connect, configured per provider by issuer, and GitHub: hands the application a verified identity and the provider's token, and refreshes one."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -25,6 +25,8 @@ jsonwebtoken = { version = "12", default-features = false, features = ["aws_lc_r
 sha2 = "0.11"
 subtle = "2.6"
 thiserror = "2"
+# Caps a refresh, discovery and token call together.
+tokio = { version = "1", features = ["time"] }
 tracing = "0.1"
 url = "2"
 

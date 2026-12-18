@@ -2,6 +2,27 @@
 
 Each crate's changes, newest first. The crates are below 1.0, so a minor release may change an API outright.
 
+## 0.4.0
+
+`moyn-laravel-signin` hands back the provider's token and refreshes one; the other crates are as in 0.3.0.
+
+### moyn-laravel-signin
+
+- `arrival` replaces `identity`: the callback hands back an `Arrival`, the `Identity` and `Option<Token>`. GitHub's
+  token is the one the framework's social login got; an OpenID Connect provider's is read from its token answer:
+  access, refresh, expiry and scopes. `Token` is the framework's `laravel::auth::social::Token`, re-exported, so an
+  application seals it as `Encrypted<Token>`.
+- `redirect` takes an `Ask`: scopes beyond the provider's own, and parameters of the authorization address such as
+  `access_type=offline`. `Ask::default()` asks for nothing more. A parameter the sign-in sets itself panics.
+- `refresh(name, &token)`, stateless: a new token by the old one's refresh token, at GitHub's token endpoint (under
+  `GITHUB_URL`) or the one discovery names. An answer without a refresh token, or without scopes, keeps the old ones.
+  It waits 8 seconds at most.
+- `Error::RefreshRefused` (401): the provider refused the refresh for good (`invalid_grant`, GitHub's
+  `bad_refresh_token`), or the token holds no refresh token. A refresh that may pass fails as `Error::Provider`.
+- The fake gives a token (`.token`), answers refreshes (`.refreshes`, `.refuses_refresh`, `.fails_refresh`) and
+  counts them (`.refreshes_asked`); its redirect address carries the `Ask`.
+- No shim: `identity` and the three-argument `redirect` are gone.
+
 ## 0.3.0
 
 `moyn-laravel-live` joins, and `moyn-laravel-dev` gains a check; the other crates are as in 0.2.0.

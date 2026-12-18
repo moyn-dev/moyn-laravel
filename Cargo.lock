@@ -2422,7 +2422,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-dev"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "laravel-rust",
  "serde_json",
@@ -2433,7 +2433,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-hooks"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "hex",
  "hmac",
@@ -2446,7 +2446,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-inertia"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "inventory",
  "laravel-rust",
@@ -2458,7 +2458,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-listen"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "futures-util",
  "laravel-rust",
@@ -2475,7 +2475,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-live"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "axum",
  "futures-util",
@@ -2492,7 +2492,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-mail-mailpit"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "base64 0.22.1",
  "laravel-rust",
@@ -2504,7 +2504,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-mail-scaleway"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "base64 0.22.1",
  "laravel-rust",
@@ -2515,7 +2515,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "base64 0.22.1",
  "http-body-util",
@@ -2527,7 +2527,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-relay"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "http",
  "laravel-rust",
@@ -2541,7 +2541,7 @@ dependencies = [
 
 [[package]]
 name = "moyn-laravel-signin"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",
@@ -2553,6 +2553,7 @@ dependencies = [
  "sha2",
  "subtle",
  "thiserror",
+ "tokio",
  "tracing",
  "url",
 ]
