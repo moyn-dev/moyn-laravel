@@ -1,6 +1,6 @@
 # moyn-laravel-listen
 
-Postgres `LISTEN`, once per process, for Laravel for Rust applications (`laravel-rust` 0.3).
+Postgres `LISTEN`, once per process, for Laravel for Rust applications (`laravel-rust` 0.4).
 
 A pooled connection goes back to the pool after each query, and its `LISTEN` goes with it. Hearing `NOTIFY` therefore
 takes a connection of its own. This crate holds one for the whole process and carries every channel on it, however

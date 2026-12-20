@@ -1,7 +1,7 @@
 # moyn-laravel-mail-scaleway
 
 A mail transport for [Scaleway's Transactional Email](https://www.scaleway.com/en/transactional-email-tem/), for
-Laravel for Rust applications (`laravel-rust` 0.3). It sends each email with one call to the API's
+Laravel for Rust applications (`laravel-rust` 0.4). It sends each email with one call to the API's
 `POST /transactional-email/v1alpha1/regions/{region}/emails`, through the framework's HTTP client, the way the
 framework's own Resend transport does.
 

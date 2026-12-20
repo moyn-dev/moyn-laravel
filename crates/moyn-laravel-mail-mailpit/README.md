@@ -1,7 +1,7 @@
 # moyn-laravel-mail-mailpit
 
 A mail transport that hands each email to [Mailpit](https://mailpit.axllent.org), for Laravel for Rust applications
-(`laravel-rust` 0.3). Mailpit catches email and shows it in a web inbox; nothing reaches a real mailbox. The
+(`laravel-rust` 0.4). Mailpit catches email and shows it in a web inbox; nothing reaches a real mailbox. The
 transport sends each email with one call to Mailpit's `POST /api/v1/send`, through the framework's HTTP client, the way
 the framework's own Resend transport does.
 

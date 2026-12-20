@@ -1,6 +1,6 @@
 # moyn-laravel-live
 
-A live stream for Laravel for Rust applications (`laravel-rust` 0.3): numbered events stored in Postgres, read over a
+A live stream for Laravel for Rust applications (`laravel-rust` 0.4): numbered events stored in Postgres, read over a
 WebSocket from the last number a reader holds.
 
 The application adds an event inside the transaction of the action whose change it tells, so the event is stored

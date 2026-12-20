@@ -1,6 +1,6 @@
 # moyn-laravel-dev
 
-A local install from a fresh checkout, for Laravel for Rust applications (`laravel-rust` 0.3): one command that makes
+A local install from a fresh checkout, for Laravel for Rust applications (`laravel-rust` 0.4): one command that makes
 a checkout run, an HTTPS front per checkout, and checks an application runs as tests.
 
 This crate is how we set up and hold our own apps. It is opinionated: it expects `mise`, Docker, Postgres and, for
