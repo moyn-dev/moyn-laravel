@@ -1,6 +1,6 @@
 # moyn-laravel-mcp
 
-A stateless [MCP](https://modelcontextprotocol.io) endpoint for Laravel for Rust applications (`laravel-rust` 0.3),
+A stateless [MCP](https://modelcontextprotocol.io) endpoint for Laravel for Rust applications (`laravel-rust` 0.4),
 whose tools are the application's own routes. JSON-RPC over HTTP POST; no sessions, no server-sent events.
 
 Each tool names a route and the input struct the route validates. The tool's JSON schema is derived from that

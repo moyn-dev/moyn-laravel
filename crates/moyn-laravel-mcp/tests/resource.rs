@@ -41,7 +41,7 @@ struct TokenGuard;
 impl RequestGuard for TokenGuard {
     type User = Caller;
 
-    async fn user(&self, request: &Request) -> laravel::Result<Option<Caller>> {
+    async fn user(&self, request: &mut Request) -> laravel::Result<Option<Caller>> {
         match request.bearer_token() {
             None | Some("nobody") => Ok(None),
             Some("stale") => Err(laravel::abort_with(401, "Unauthenticated.")

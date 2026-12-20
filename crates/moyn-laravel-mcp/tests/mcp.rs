@@ -36,7 +36,7 @@ struct HeaderGuard;
 impl RequestGuard for HeaderGuard {
     type User = Caller;
 
-    async fn user(&self, request: &Request) -> laravel::Result<Option<Caller>> {
+    async fn user(&self, request: &mut Request) -> laravel::Result<Option<Caller>> {
         Ok(request.bearer_token().map(|name| Caller { name: name.to_owned() }))
     }
 }

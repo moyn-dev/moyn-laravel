@@ -25,10 +25,11 @@ pub(crate) enum Verdict {
 }
 
 /// The application's guard, its type erased: resolved from the container on each message.
-pub(crate) type Check = for<'a> fn(&'a Request) -> Pin<Box<dyn Future<Output = laravel::Result<Verdict>> + Send + 'a>>;
+pub(crate) type Check =
+    for<'a> fn(&'a mut Request) -> Pin<Box<dyn Future<Output = laravel::Result<Verdict>> + Send + 'a>>;
 
 pub(crate) fn check<G: RequestGuard>(
-    request: &Request,
+    request: &mut Request,
 ) -> Pin<Box<dyn Future<Output = laravel::Result<Verdict>> + Send + '_>> {
     Box::pin(async move {
         let guard = laravel::resolve::<G>().await?;

@@ -1,6 +1,6 @@
 # moyn-laravel-hooks
 
-A signed door per source for Laravel for Rust applications (`laravel-rust` 0.3): a source outside, such as GitHub,
+A signed door per source for Laravel for Rust applications (`laravel-rust` 0.4): a source outside, such as GitHub,
 posts to `POST /hooks/{source}`, and the application gets only posts the source proved it sent.
 
 The door reads the raw body, checks the source's signature over those bytes before anything is parsed, compares in

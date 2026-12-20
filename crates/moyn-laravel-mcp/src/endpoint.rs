@@ -76,7 +76,7 @@ impl Middleware for Endpoint {
         request.extensions_mut().insert(Through(self.resource.address.clone()));
         let token_sent = request.bearer_token().is_some();
         if let Some(check) = self.server.guard
-            && let Verdict::Refuse = check(&request).await?
+            && let Verdict::Refuse = check(&mut request).await?
         {
             return Ok(self
                 .resource

@@ -2,6 +2,21 @@
 
 Each crate's changes, newest first. The crates are below 1.0, so a minor release may change an API outright.
 
+## 0.5.0
+
+Every crate takes `laravel-rust` 0.4 in place of 0.3. An application on the framework's 0.3 stays on our 0.4.0; one
+on 0.4 takes this release.
+
+### moyn-laravel-mcp
+
+- The guard before the endpoint is the framework's `RequestGuard`, whose `user` takes `&mut Request` since 0.4. A
+  guard handed to `McpServiceProvider::guard` changes its signature to match; the endpoint is unchanged.
+
+### The other crates
+
+- As in 0.4.0. None of the framework's other breaking changes (bracketed choices in `#[validate]`, `load_where` on
+  models, the lowercase `Ulid`, `TypesenseEngine`'s new field) touched them.
+
 ## 0.4.0
 
 `moyn-laravel-signin` hands back the provider's token and refreshes one; the other crates are as in 0.3.0.

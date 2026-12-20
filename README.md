@@ -22,7 +22,7 @@ The crates at a glance: [laravel.moyn.dev](https://laravel.moyn.dev) (its files 
 | [`moyn-laravel-listen`](crates/moyn-laravel-listen) | One Postgres `LISTEN` connection per process, shared by the crates that need to hear `NOTIFY`, read from `DATABASE_URL` with TLS as the framework's pool reads it, and dialled again after a loss. |
 | [`moyn-laravel-dev`](crates/moyn-laravel-dev) | A local install from a fresh checkout (`dev:setup`), an HTTPS front per checkout (`dev:front`), and checks an application runs as tests. How we set up our own apps: opinionated. |
 
-Each crate depends on `laravel-rust` 0.3 with default features off, and has a `ServiceProvider`; `-listen` has none,
+Each crate depends on `laravel-rust` 0.4 with default features off, and has a `ServiceProvider`; `-listen` has none,
 as a part other crates build on.
 
 ## Using a crate
